@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>第 1 课：从 Go 逃逸分析到现代 C# 零分配（0 B/tick）热循环</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/quiz.js" defer></script>
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="课程导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <a class="topbar-btn" href="./0002-fixed-tick-prediction-reconciliation.html">
+          <span>下一课</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+        </a>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="相关速查卡">
+    <a class="subnav-pill" href="../reference/0001-dual-engine-architecture-map.html">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
+      <span>速查卡 0001：双引擎架构映射</span>
+    </a>
+    <a class="subnav-pill" href="../reference/0002-go-to-csharp-zero-alloc-cheatsheet.html">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /></svg>
+      <span>速查卡 0002：Go → C# 零分配对照</span>
+    </a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>LAB 01 · PHASE 1 · ZERO-ALLOCATION RUNTIME</span></div>
+
+  <h1>专题 01：从 Go 逃逸分析到现代 C# 零分配（0 B/tick）热循环</h1>
+  <p class="meta">Phase 1 · 预计耗时：20 分钟 · 核心目标：30Hz 权威战斗服 <code>0 B/tick</code> 热循环基线</p>
+
+  <div class="callout">
+    <strong>本课单一成果（Tangible Win）</strong>：学完本课后，你能用 Go 内存模型的直觉，一眼识别并消除 C# <code>30 Hz</code> 战斗热循环里的全部隐式堆分配（装箱、闭包、LINQ、异步越界），为后续编写 4 人动作共斗基准里的 <code>PlayerIntent</code> 环形缓冲与多人连携同步屏障打好零分配地基。
+  </div>
+
+  <h2>1. 为什么在 30Hz 实时动作战斗服上必须死守 0 B/tick？</h2>
+  <p>
+    你已经非常熟悉 Go 大服里的内存控制：用 <code>go build -gcflags=-m</code> 追逃逸、用 <code>sync.Pool</code> 压低 GC 频率。但在 <strong>30 Hz（每步 33.3 ms，目标 P99 &lt; 4 ms）</strong> 的实时 3D 动作战斗服里，4 名玩家高频发包（立体机动、弹反、技能、连携大招）叠加 Boss 仇恨/破防与 50 实体 AOI，如果每 Tick 产生哪怕几 KB 临时对象，Gen0 GC 会在几十秒内反复触发，叠加 <code>150ms RTT</code> 弱网抖动，立刻放大成客户端体感“瞬移/吞弹反”。
+  </p>
+  <p>
+    好消息是：.NET 9 给了我们一把比 Go 更硬的编译器锤子——<strong>把“禁止逃逸到堆”直接写进类型系统</strong>。
+  </p>
+
+  <h2>2. 三个核心心智迁移（直接锚定 Go 经验）</h2>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>① <code>readonly struct</code> + <code>in</code>：值内联且防隐式拷贝</h3>
+      <p>Go 的 <code>struct</code> 在切片里天然连续排布；C# 的 <code>class</code> 则是引用指针数组（每个元素一次堆分配 + 一次指针跳转）。在 <code>Shared.Core</code> 中，<code>PlayerIntent</code>、<code>ChainWindowState</code>、<code>PlayerSlot</code> 全部用 <strong><code>struct</code> / <code>readonly struct</code></strong>，放进预分配的定长数组中，CPU 缓存命中率拉满且堆分配为 0。</p>
+      <p><em>关键细节</em>：传大 <code>struct</code> 时用 <code>in PlayerIntent</code>，必须给结构体标 <code>readonly</code>，否则 C# 编译器为防方法内部修改会偷偷生成栈上“防御性副本”。</p>
+    </div>
+
+    <div class="card">
+      <h3>② <code>ref struct</code> / <code>Span&lt;T&gt;</code>：编译期强制锁死在栈上</h3>
+      <p>在 Go 里，把局部 <code>[]byte</code> 塞进结构体字段会让编译器悄悄把它逃逸到堆；而在 C# 中，<code>Span&lt;T&gt;</code> 是 <strong><code>ref struct</code></strong>，按照 <a href="https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines" target="_blank" rel="noopener">Microsoft Learn 官方规范</a>，它<strong>永远不能装箱、不能成为 <code>class</code> 字段、不能跨 <code>await</code></strong>——只要你试图让它逃逸，<strong>编译直接报错</strong>。</p>
+      <p>网络 IO 需要跨 <code>await</code> 持有的缓冲区改用 <code>Memory&lt;T&gt;</code>（可由 <code>ArrayPool&lt;byte&gt;.Shared</code> 租借），进入同步热 Tick 解码时再取 <code>.Span</code> 做零分配切片。</p>
+    </div>
+  </div>
+
+  <h3>③ 警惕四个“Go 开发者最容易中招”的 C# 隐式堆分配</h3>
+  <pre><code>// ❌ 反例：看起来很优雅，但每 Tick 至少触发 3 次堆分配
+public void TickBad(List&lt;PlayerSlot&gt; slots, uint currentTick)
+{
+    // 1) LINQ Where + 闭包捕获 currentTick -> 分配 DisplayClass + 迭代器
+    foreach (var s in slots.Where(p =&gt; p.Alive &amp;&amp; p.ChainReadyTick &lt;= currentTick))
+    {
+        LogState(s); // 2) 若参数是接口 ICombatant -> struct 装箱到托管堆！
+    }
+}
+
+// ✅ 正例：0 B/tick，纯值类型 + Span 切片 + 泛型无装箱
+public void TickGood(Span&lt;PlayerSlot&gt; slots, uint currentTick, ref CoopChainState chain)
+{
+    for (int i = 0; i &lt; slots.Length; i++)
+    {
+        ref PlayerSlot slot = ref slots[i];
+        if (!slot.Alive) continue;
+        StepChainCommit(ref slot, currentTick, ref chain);
+    }
+}</code></pre>
+
+  <blockquote>
+    <strong>架构边界提醒（同样适用于后续预测与回滚专题）</strong>：Unity 的 <code>Update()</code> 帧率浮动，只负责插值渲染与表现演出；所有会改变位置、弹反窗口、Break 韧性槽以及 4 人 90-tick 连携截止判定的逻辑，必须严格在定长 <code>Simulation Tick</code>（<code>TickClock.FixedDeltaSeconds</code>）里按单调递增 Tick 号推进。
+  </blockquote>
+
+  <h2>3. 动手验证（5 分钟 CLI 观测，零 IDE）</h2>
+  <p>在任意 .NET 9 战斗服或无头仿真基准中，可用两步 CLI 手段量化验证热循环零分配：</p>
+  <ol>
+    <li>检查高频输入与状态契约：确认 <code>PlayerIntent</code>、<code>PlayerSlot</code> 等按帧流转的结构全部声明为 <code>public readonly struct</code>（或预分配数组元素）而非 <code>class</code>，杜绝每 Tick 托管堆对象创建。</li>
+    <li>结合 <code>dotnet test</code> / Release 压测进程，使用 <a href="https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters" target="_blank" rel="noopener"><code>dotnet-counters</code></a> 监控稳态 <code>Allocation Rate</code> 归零：
+      <pre><code>dotnet-counters monitor --process-id &lt;PID&gt; --counters System.Runtime</code></pre>
+      若观测到残留分配，再使用 <code>dotnet-trace</code> 采集火焰图定位装箱或闭包源头：
+      <pre><code>dotnet-trace collect --process-id &lt;PID&gt; --duration 00:00:30 --output world-soak.nettrace</code></pre>
+    </li>
+  </ol>
+
+  <h2>4. 主动回忆测验（检验长期留存）</h2>
+  <p class="quiz-score" data-quiz-score>自测进度：已答 0 / 4，答对 0 题</p>
+
+  <div class="quiz" data-answer="B"
+       data-explain-ok="Span&lt;T&gt; 作为 ref struct，由 C# 编译器在编译期直接禁止装箱、禁止存入类字段与跨 await，而不是像 Go 那样在逃逸分析后默默搬到堆。"
+       data-explain-err="对比 Go 逃逸分析与 C# ref struct：Span&lt;T&gt; 并非运行期动态决策，而是编译期类型规则强制锁死在栈上。">
+    <p class="q-stem">Q1. 相比 Go 的 <code>[]byte</code> 切片，C# 的 <code>Span&lt;byte&gt;</code> 如何确保自己绝不会逃逸到托管堆？</p>
+    <button type="button" data-choice="A">A. 由运行期逃逸分析决定分配在栈上</button>
+    <button type="button" data-choice="B">B. 由编译期规则强制禁止逃逸到堆上</button>
+    <button type="button" data-choice="C">C. 由垃圾回收器在代际压缩时移回栈</button>
+    <button type="button" data-choice="D">D. 由异步状态机自动托管并跨帧驻留</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="D"
+       data-explain-ok="把值类型结构体传给非泛型接口参数会触发装箱（Boxing），在托管堆上分配临时包装对象；用 where T : struct 泛型约束或 ref 参数即可彻底避免。"
+       data-explain-err="四个选项里只有“非泛型接口接收结构体”会触发 Boxing 堆分配；泛型约束、定长数组和 Span 都是零分配写法。">
+    <p class="q-stem">Q2. 在 30Hz 实时动作战斗服热循环里，以下哪种写法会悄悄制造每 Tick 的堆分配？</p>
+    <button type="button" data-choice="A">A. 用泛型约束接收只读值类型结构体</button>
+    <button type="button" data-choice="B">B. 用预分配定长数组保存玩家状态槽</button>
+    <button type="button" data-choice="C">C. 用栈上字节切片解析输入意图报文</button>
+    <button type="button" data-choice="D">D. 用非泛型接口参数接收结构体状态</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="A"
+       data-explain-ok="异步网络读写需要跨 await 持有缓冲，因此存 Memory&lt;byte&gt;（例如从 ArrayPool 租借），进入同步解码与热 Tick 时再取 .Span 零分配读取。"
+       data-explain-err="Span&lt;T&gt; 不能跨 await 或存入类字段；正确分工是跨异步边界用 Memory&lt;T&gt;，同步切片处理用 .Span。">
+    <p class="q-stem">Q3. UDP 异步收包协程需要跨 <code>await</code> 保存接收缓冲，再交给同步热 Tick 解析，应如何设计？</p>
+    <button type="button" data-choice="A">A. 把异步跨界缓冲区声明为可驻堆切片</button>
+    <button type="button" data-choice="B">B. 把栈限定切片直接存进异步类字段里</button>
+    <button type="button" data-choice="C">C. 把每帧报文都新申请托管字节数组存</button>
+    <button type="button" data-choice="D">D. 把输入意图强转成对象数组再行分发</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="C"
+       data-explain-ok="4/4 满员连携与 2-3/4 部分连携的 90-tick 连携窗口必须由权威服务端按单调递增 Simulation Tick 推进，绝不依赖系统挂钟或渲染帧。"
+       data-explain-err="渲染循环频率不稳定、客户端本地裁定可伪造、系统挂钟会漂移——多人连携截止必须严格按权威定长 Simulation Tick 推进。">
+    <p class="q-stem">Q4. 设计 4 人超限连携窗口（3.0s / 90 Tick）时，权威推进与截止判定的正确基准是什么？</p>
+    <button type="button" data-choice="A">A. 在渲染更新循环里直接结算连携伤害</button>
+    <button type="button" data-choice="B">B. 由发起者客户端本地裁定全员倒计时</button>
+    <button type="button" data-choice="C">C. 按权威定长步进号统一推进连携截止</button>
+    <button type="button" data-choice="D">D. 用系统挂钟时间戳对齐四端大招爆发</button>
+    <div class="feedback"></div>
+  </div>
+
+  <h2>5. 推荐主源精读（下一步阅读）</h2>
+  <ul>
+    <li><strong>必读主源</strong>：<a href="https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines" target="_blank" rel="noopener">Microsoft Learn — Memory&lt;T&gt; and Span&lt;T&gt; usage guidelines</a>（重点看 Rule #1–#4：同步 API 接 <code>Span&lt;T&gt;</code>、跨异步用 <code>Memory&lt;T&gt;</code>）。</li>
+    <li><strong>延伸前置</strong>：<a href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">Gabriel Gambetta — Fast-Paced Multiplayer (Part I–IV)</a>（配合专题 02 立体机动预测与和解）。</li>
+  </ul>
+
+  <div class="callout callout-warn">
+    <strong>进阶思考</strong>：试着梳理 <code>ref struct</code> 与 <code>ValueTask</code> 的使用边界、Roslyn 静态分析器如何在编译期拦截热路径装箱，以及定长环形缓冲如何支撑 90-tick 多人连携窗口；完成 4 题自测后，可继续进入<a href="./0002-fixed-tick-prediction-reconciliation.html">专题 02（30Hz 预测与和解）</a>。
+  </div>
+  </main>
+</body>
+</html>

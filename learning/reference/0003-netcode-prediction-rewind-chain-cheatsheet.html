@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>速查卡 0003：30Hz 预测和解、有界回滚（Server Rewind）与 4 人连携屏障</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="主导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn topbar-btn--ember" data-print-page>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+          <span>打印<span class="hide-sm">速查卡</span></span>
+        </button>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="其他速查卡">
+    <a class="subnav-pill" href="./0001-dual-engine-architecture-map.html">速查卡 0001：双引擎架构</a>
+    <a class="subnav-pill" href="./0002-go-to-csharp-zero-alloc-cheatsheet.html">速查卡 0002：Go → C# 零分配</a>
+    <a class="subnav-pill" href="./0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html">速查卡 0004：C++20 / UE5 GAS &amp; Iris</a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>REFERENCE 03 · PRINT-READY CHEATSHEET</span></div>
+
+  <h1>速查卡 0003：实时动作联机核心算法（预测 / 回滚 / 连携屏障 / AOI）</h1>
+  <p class="meta">适用阶段：Phase 1（Unity / .NET 9）与 Phase 2（UE5 / C++20） · 弱网基线：<code>150ms RTT / 5% 丢包 / 30ms 抖动</code></p>
+
+  <h2>1. 客户端预测与服务端和解（Prediction &amp; Reconciliation）</h2>
+  <pre><code>// 每个固定 30Hz Simulation Tick（主控客户端）
+1. intent = SampleInput(seq++, localTick++)
+2. pendingRing.Push(intent)                    // 固定环形缓冲（如 128 槽，0 分配）
+3. localState = SharedCore.Step(localState, intent) // 立即本地执行（0ms 体感延迟）
+4. SendUdp(intent)                             // 可携带最近 3 帧冗余输入抗丢包
+
+// 收到服务端权威快照 Snapshot(ackSeq, authState) 时
+5. pendingRing.DropUpTo(ackSeq)                // 丢弃已确认输入
+6. replayed = authState
+7. for each intent in pendingRing:
+     replayed = SharedCore.Step(replayed, intent)
+8. if Distance(localState.Pos, replayed.Pos) &gt; 0.02m:
+     localState = replayed                     // 仅在超 2cm 阈值时纠偏（表现层平滑过渡）</code></pre>
+
+  <h2>2. 远端实体插值（Entity Interpolation）</h2>
+  <ul>
+    <li>主控玩家自己走<strong>预测</strong>（活在“未来”约半个 RTT）；队友与 Boss 走<strong>插值</strong>（活在“过去”约 <code>100ms</code> / 3 个快照）。</li>
+    <li>Unity <code>Update()</code> 中按 <code>renderTime = estimatedServerTime - 0.10f</code> 在相邻两条权威快照 <code>(T0, T1)</code> 间线性/球面插值，绝不直接反写模拟层状态。</li>
+  </ul>
+
+  <h2>3. 弹反拼刀有界服务端回滚（Bounded Server Rewind &le; 250ms）</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>步骤</th>
+        <th>服务端权威动作</th>
+        <th>防作弊红线</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1. 历史环形缓冲</td>
+        <td>每个 Tick 录制 Boss 攻击阶段（<code>Telegraph / ActiveParryable / Recovery</code>）与受击盒到固定容量 <code>8-slot</code> 环形缓冲</td>
+        <td>长度硬上限 <code>250ms</code>（<code>30 Hz</code> 下 8 Tick），避免内存无限增长</td>
+      </tr>
+      <tr>
+        <td>2. 校验时间戳</td>
+        <td>玩家发送 <code>Parry</code> 意图附带客户端 <code>simulationTick</code>，计算 <code>delta = serverTick - clientTick</code></td>
+        <td>若 <code>delta &lt; 0</code>（伪造未来）或 <code>delta &gt; 8</code>（拉网线 lag-switch），直接拒绝或钳制</td>
+      </tr>
+      <tr>
+        <td>3. 历史窗口命中</td>
+        <td>在历史槽位中判定 <code>Parry</code> 6-tick 窗口是否与 Boss 可弹反帧重叠；命中则免伤、增能、<code>Aegis 2x</code> 削韧并广播 45-tick 硬直</td>
+        <td>仅服务端可改写 Boss HP / Break / 硬直状态，客户端结果永不信任</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>4. 4/4 满员 vs 2–3/4 部分连携 90-Tick 提交屏障</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>状态字段（零分配 struct）</th>
+        <th>流转规则</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>bool Active</code> · <code>byte InitiatorSlot</code><br /><code>uint StartTick</code> · <code>uint DeadlineTick</code><br /><code>byte CommitMask</code>（4 bit）</td>
+        <td>
+          <strong>开启</strong>：任一存活且满能量（<code>&ge; 3</code> 格）成员发 <code>CoopChain</code> 意图 → 设 <code>DeadlineTick = currentTick + 90</code>，置对应 bit，广播窗口。<br />
+          <strong>接力</strong>：其余存活且能量 <code>&ge; 1</code> 格队友在 <code>clientTick &le; DeadlineTick</code> 且到达 Tick <code>&le; DeadlineTick + 5</code>（150ms 有界宽限）内响应 → <code>CommitMask |= (1 &lt;&lt; slot)</code>（天然防重放）。<br />
+          <strong>裁定</strong>：<code>PopCount(CommitMask) == 4</code> 立即触发，或到 <code>DeadlineTick + 5</code> 强制触发：<br />
+          <code>4/4</code> → <strong>满员连携（2.4x + Break 延长 45t）</strong>；<code>3/4</code> → <strong>部分连携（1.75x）</strong>；<code>2/4</code> → <strong>部分连携（1.35x）</strong>；<code>1/4</code> → <strong>单人大招（1.0x）</strong>；随后清零状态永不死锁。
+        </td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>5. 空间 AOI（25m）与位打包带宽预算</h2>
+  <ul>
+    <li><strong>均匀空间哈希网格</strong>：单元格边长 <code>25m</code>，查询玩家所在格及周围 8 格（3×3），过滤距离 <code>&le; 25m</code> 实体进入该连接同步集（50-Bot 共享主城场景大幅裁剪下行）。</li>
+    <li><strong>量化与增量</strong>：竞技场范围 <code>[-30m, +30m]</code> 用 <code>int16</code> 量化位置（精度 <code>&lt; 2mm</code>），朝向用 <code>uint16</code>，配合脏位掩码仅同步变化字段，4 人 Boss 副本单人下行稳控 <code>&lt; 35 KB/s</code>。</li>
+  </ul>
+
+  <h2>6. 权威主源</h2>
+  <ul>
+    <li><a href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">Gabriel Gambetta — Fast-Paced Multiplayer</a></li>
+    <li><a href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/" target="_blank" rel="noopener">Glenn Fiedler — What Every Programmer Needs To Know About Game Networking</a></li>
+    <li><a href="https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking" target="_blank" rel="noopener">Valve Developer Community — Source Multiplayer Networking</a></li>
+  </ul>
+  </main>
+</body>
+</html>

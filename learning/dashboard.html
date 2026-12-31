@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0A0C" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="架构进度" />
+  <title>双引擎实时动作联机 · 学习进度面板</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script>
+    (function () {
+      var t = 'dark';
+      try {
+        var saved = localStorage.getItem('gfl:dash:theme');
+        if (saved === 'light' || saved === 'dark') {
+          t = saved;
+        } else if (localStorage.getItem('vitepress-theme-appearance') === 'light') {
+          t = 'light';
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+      var meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg:            #0A0A0C;
+      --surface-1:     #111114;
+      --surface-2:     #17171B;
+      --surface-3:     #1E1E24;
+      --surface-glass: rgba(10, 10, 12, 0.80);
+      --bg-glow:       radial-gradient(720px circle at 50% -140px, rgba(232, 122, 36, 0.095), transparent 68%);
+
+      --border:        rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.145);
+      --bevel:         inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      --shadow-card:   var(--bevel);
+
+      --text-1:        #F4F4F5;
+      --text-2:        #B4B4BE;
+      --text-3:        #858594;
+
+      --ember:         #F59E42;
+      --ember-strong:  #E87A24;
+      --ember-ink:     #0A0A0C;
+      --ember-soft:    rgba(245, 158, 66, 0.12);
+      --ember-border:  rgba(245, 158, 66, 0.28);
+
+      --ok:            #34D399;
+      --ok-soft:       rgba(52, 211, 153, 0.11);
+      --ok-border:     rgba(52, 211, 153, 0.26);
+      --info:          #60A5FA;
+      --info-soft:     rgba(96, 165, 250, 0.11);
+      --info-border:   rgba(96, 165, 250, 0.26);
+      --err:           #F87171;
+      --err-soft:      rgba(248, 113, 113, 0.11);
+      --err-border:    rgba(248, 113, 113, 0.26);
+      --track:         rgba(255, 255, 255, 0.07);
+      --code-bg:       #141418;
+
+      --heat-0:        rgba(255, 255, 255, 0.055);
+      --heat-1:        rgba(52, 211, 153, 0.24);
+      --heat-2:        rgba(52, 211, 153, 0.48);
+      --heat-3:        rgba(52, 211, 153, 0.74);
+      --heat-4:        #34D399;
+
+      --r-xs:   6px;
+      --r-sm:   8px;
+      --r-md:   12px;
+      --r-lg:   16px;
+      --r-pill: 999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg:            #F6F6F4;
+      --surface-1:     #FFFFFF;
+      --surface-2:     #F0EFEA;
+      --surface-3:     #E6E4DD;
+      --surface-glass: rgba(246, 246, 244, 0.84);
+      --bg-glow:       radial-gradient(720px circle at 50% -140px, rgba(184, 74, 14, 0.055), transparent 68%);
+
+      --border:        rgba(17, 17, 19, 0.085);
+      --border-strong: rgba(17, 17, 19, 0.17);
+      --bevel:         inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      --shadow-card:   0 1px 2px rgba(17, 17, 19, 0.04), 0 4px 14px rgba(17, 17, 19, 0.03);
+
+      --text-1:        #111113;
+      --text-2:        #43434D;
+      --text-3:        #646472;
+
+      --ember:         #B84A0E;
+      --ember-strong:  #B84A0E;
+      --ember-ink:     #FFFFFF;
+      --ember-soft:    rgba(184, 74, 14, 0.09);
+      --ember-border:  rgba(184, 74, 14, 0.24);
+
+      --ok:            #0C7A50;
+      --ok-soft:       rgba(12, 122, 80, 0.09);
+      --ok-border:     rgba(12, 122, 80, 0.24);
+      --info:          #1A5BC4;
+      --info-soft:     rgba(26, 91, 196, 0.09);
+      --info-border:   rgba(26, 91, 196, 0.24);
+      --err:           #BE2626;
+      --err-soft:      rgba(190, 38, 38, 0.09);
+      --err-border:    rgba(190, 38, 38, 0.24);
+      --track:         rgba(17, 17, 19, 0.075);
+      --code-bg:       #F0EFEA;
+
+      --heat-0:        rgba(17, 17, 19, 0.055);
+      --heat-1:        rgba(12, 122, 80, 0.20);
+      --heat-2:        rgba(12, 122, 80, 0.42);
+      --heat-3:        rgba(12, 122, 80, 0.70);
+      --heat-4:        #0C7A50;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image: var(--bg-glow);
+      background-repeat: no-repeat;
+      background-position: top center;
+      color: var(--text-1);
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .svg-ic {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .svg-ic-sm { width: 13px; height: 13px; }
+    .svg-ic-md { width: 17px; height: 17px; }
+    .svg-ic-lg { width: 19px; height: 19px; }
+
+    /* Top Sticky Glass Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-txt {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-3);
+      min-width: 0;
+    }
+
+    .brand-sub-txt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 2px var(--ok-soft);
+      flex-shrink: 0;
+    }
+    .live-dot.cached {
+      background: var(--ember);
+      box-shadow: 0 0 0 2px var(--ember-soft);
+    }
+
+    /* Segmented Tabs (Inline in Topbar >=960px, Slim Strip on 768-959px) */
+    .topbar-tabs {
+      display: none;
+      justify-content: center;
+    }
+
+    .tablet-tabs {
+      display: none;
+      max-width: 1200px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+    }
+
+    .seg-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--bevel);
+    }
+
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-3);
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 550;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: color .15s, background .15s, border-color .15s;
+    }
+    .seg-btn:hover { color: var(--text-1); }
+    .seg-btn.active {
+      background: var(--surface-3);
+      color: var(--text-1);
+      border-color: var(--border-strong);
+      box-shadow: var(--bevel);
+    }
+
+    .seg-pill {
+      font-size: 10.5px;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: var(--r-pill);
+      font-weight: 600;
+    }
+    .seg-pill.ember {
+      background: var(--ember-soft);
+      color: var(--ember);
+      border: 1px solid var(--ember-border);
+    }
+    .seg-pill.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      box-shadow: var(--bevel);
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s, color .15s, background .15s, transform .1s;
+    }
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-1);
+    }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.sq { width: 34px; padding: 0; }
+    .icon-btn.desktop-only { display: none; }
+
+    @keyframes spin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .is-spinning svg { animation: spin360 .65s linear infinite; }
+
+    /* Container & Views */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 16px 28px;
+    }
+
+    .view { display: none; }
+    .view.active {
+      display: block;
+      animation: viewEnter .18s ease-out;
+    }
+    @keyframes viewEnter {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Dismissible Mobile PWA Tip */
+    .pwa-tip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border-radius: var(--r-md);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .pwa-tip-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pwa-tip-ic { color: var(--ember); }
+    .pwa-tip-close {
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pwa-tip-close:hover { background: var(--surface-2); color: var(--text-1); }
+
+    /* Shared Surface Card & Section Headings */
+    .card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 28px 0 12px;
+    }
+    .section-head.first { margin-top: 4px; }
+    .section-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      line-height: 1.3;
+    }
+    .section-h2 {
+      margin: 0;
+      font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+      color: var(--text-1);
+    }
+    .section-meta {
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* VIEW 1: HERO BAND (12-col Desktop / Stacked Mobile) */
+    .hero-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--ember-border) 32%, var(--ember) 50%, var(--ember-border) 68%, transparent);
+      opacity: 0.75;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+    .ring-pct {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-1);
+    }
+    .ring-sub {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+
+    .hero-copy {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .hero-h1 {
+      margin: 4px 0 6px;
+      font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+      color: var(--text-1);
+    }
+    .hero-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-2);
+    }
+
+    .hero-legend {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .legend-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 0 8px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .legend-cell:first-child { padding-left: 0; }
+    .legend-cell:last-child { padding-right: 0; border-right: none; }
+    .legend-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    .legend-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.15;
+    }
+
+    .sdot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .sdot-ok { background: var(--ok); }
+    .sdot-ember { background: var(--ember); }
+    .sdot-info { background: var(--info); }
+    .sdot-neutral { background: var(--text-3); }
+
+    /* 2x2 Stat Tiles */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-tile {
+      position: relative;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 15px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      min-width: 0;
+      transition: border-color .15s, background .15s, transform .1s;
+    }
+    .stat-tile:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .stat-tile:active { transform: scale(0.985); }
+
+    .stat-tile.is-alert {
+      border-color: var(--ember-border);
+      background: linear-gradient(180deg, var(--ember-soft) 0%, var(--surface-1) 58%);
+    }
+    .stat-tile.is-alert:hover {
+      border-color: var(--ember);
+    }
+
+    .stat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .stat-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--text-2);
+      min-width: 0;
+      overflow: visible;
+    }
+    .stat-lbl-txt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-arrow {
+      color: var(--text-3);
+      transition: color .15s, transform .15s;
+    }
+    .stat-tile:hover .stat-arrow {
+      color: var(--text-1);
+      transform: translate(1px, -1px);
+    }
+
+    .stat-num {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text-1);
+    }
+    .stat-num.ember { color: var(--ember); }
+    .stat-num.ok { color: var(--ok); }
+    .stat-num.err { color: var(--err); }
+    .stat-denom {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-3);
+      margin-left: 1px;
+    }
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      margin-left: 1px;
+      border-radius: 50%;
+      background: var(--ember);
+      flex-shrink: 0;
+      animation: emberPulse 2.2s ease-out infinite;
+    }
+    @keyframes emberPulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 66, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(245, 158, 66, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 66, 0); }
+    }
+
+    /* Action Focus Cards */
+    .focus-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .focus-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 16px 18px 16px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .focus-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--ember);
+    }
+    .focus-card.wip::before { background: var(--info); }
+    .focus-card.next::before { background: var(--ok); }
+
+    .focus-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ember);
+    }
+    .focus-card.wip .focus-kicker { color: var(--info); }
+    .focus-card.next .focus-kicker { color: var(--ok); }
+
+    .focus-title {
+      margin: 6px 0 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-1);
+      word-break: break-word;
+    }
+
+    .focus-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-3);
+      min-width: 0;
+    }
+    .focus-meta-txt {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-1);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, border-color .15s, opacity .15s;
+    }
+    .btn:hover { background: var(--surface-3); border-color: var(--text-3); }
+    .btn.primary {
+      background: var(--ember-strong);
+      border-color: transparent;
+      color: var(--ember-ink);
+    }
+    .btn.primary:hover { opacity: 0.9; }
+    .btn.subtle-ok {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+    .btn.subtle-ok:hover { border-color: var(--ok); }
+
+    /* Phases Roadmap (3-col >=768px, 1-col mobile) */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .phase-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      min-width: 0;
+      transition: border-color .15s, background .15s, transform .1s;
+    }
+    .phase-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .phase-card:active { transform: scale(0.99); }
+
+    .phase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .phase-tags {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .phase-arrow {
+      color: var(--text-3);
+      transition: color .15s, transform .15s;
+    }
+    .phase-card:hover .phase-arrow {
+      color: var(--text-1);
+      transform: translateX(2px);
+    }
+
+    .phase-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: var(--text-1);
+    }
+
+    .stacked-bar {
+      height: 6px;
+      border-radius: var(--r-pill);
+      background: var(--track);
+      overflow: hidden;
+      display: flex;
+    }
+    .seg-done { background: var(--ok); height: 100%; }
+    .seg-audit { background: var(--ember); height: 100%; }
+    .seg-wip { background: var(--info); height: 100%; }
+    .seg-fail { background: var(--err); height: 100%; }
+
+    .phase-foot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .phase-pct {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .phase-audit-note { color: var(--ember); font-weight: 600; }
+
+    /* Activity Row (5 cols Rhythm Matrix + 7 cols Spec Baseline on >=960px) */
+    .activity-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+    .panel-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    .activity-heat {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .heat-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+
+    .heat-cell {
+      aspect-ratio: 1.1;
+      border-radius: 6px;
+      background: var(--heat-0);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      padding: 0;
+      transition: transform .12s, border-color .15s;
+    }
+    .heat-cell:hover {
+      transform: scale(1.08);
+      border-color: var(--text-2);
+    }
+    .heat-cell.is-selected {
+      outline: 1.5px solid var(--text-1);
+      outline-offset: 1px;
+    }
+    .heat-cell.l1 { background: var(--heat-1); border-color: transparent; }
+    .heat-cell.l2 { background: var(--heat-2); border-color: transparent; }
+    .heat-cell.l3 { background: var(--heat-3); border-color: transparent; }
+    .heat-cell.l4 { background: var(--heat-4); border-color: transparent; }
+
+    .heat-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .heat-readout {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .heat-scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .heat-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .baseline-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .baseline-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .baseline-row:first-child { padding-top: 0; }
+    .baseline-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .spec-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--r-xs);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      color: var(--info);
+      line-height: 1.5;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .spec-pill.ember { color: var(--ember); border-color: var(--ember-border); background: var(--ember-soft); }
+    .spec-pill.ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-soft); }
+    .baseline-main { min-width: 0; }
+    .baseline-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .baseline-desc {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    /* Badges & Micro Tags (Strictly 3 Semantic + Ember + Neutral Graphite) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border); }
+    .b-ember { background: var(--ember-soft); color: var(--ember); border-color: var(--ember-border); }
+    .b-info { background: var(--info-soft); color: var(--info); border-color: var(--info-border); }
+    .b-err { background: var(--err-soft); color: var(--err); border-color: var(--err-border); }
+    .b-neutral { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+
+    .micro-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: var(--r-xs);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .micro-tag.strong {
+      background: var(--code-bg);
+      border-color: var(--border-strong);
+      color: var(--text-1);
+    }
+    .micro-tag.ember {
+      background: var(--ember-soft);
+      border-color: var(--ember-border);
+      color: var(--ember);
+    }
+    .micro-tag.err {
+      background: var(--err-soft);
+      border-color: var(--err-border);
+      color: var(--err);
+    }
+    .micro-tag.muted {
+      color: var(--text-3);
+      font-weight: 500;
+    }
+
+    /* VIEW 2: TOPICS EXPLORER */
+    .filter-toolbar {
+      position: sticky;
+      top: calc(56px + env(safe-area-inset-top));
+      z-index: 20;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      margin: -16px -16px 14px;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-ic {
+      position: absolute;
+      left: 12px;
+      color: var(--text-3);
+      pointer-events: none;
+      display: inline-flex;
+    }
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 36px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-1);
+      color: var(--text-1);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .search-input::placeholder { color: var(--text-3); }
+    .search-input:focus {
+      border-color: var(--ember);
+      box-shadow: 0 0 0 3px var(--ember-soft);
+    }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      width: 26px;
+      height: 26px;
+      border-radius: var(--r-xs);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .search-clear.visible { display: inline-flex; }
+    .search-clear:hover { background: var(--surface-2); color: var(--text-1); }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 10px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .chip:hover { border-color: var(--border-strong); color: var(--text-1); }
+    .chip.active {
+      background: var(--text-1);
+      color: var(--bg);
+      border-color: var(--text-1);
+    }
+
+    .card-grid-2,
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .slice-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+      transition: border-color .15s;
+    }
+    .slice-card:hover { border-color: var(--border-strong); }
+    .slice-card.is-audit { border-color: var(--ember-border); }
+
+    .slice-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .slice-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .slice-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text-1);
+      word-break: break-word;
+    }
+    .slice-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .req-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .slice-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .inline-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: var(--r-xs);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      transition: border-color .15s, color .15s;
+    }
+    .inline-link:hover { border-color: var(--border-strong); color: var(--text-1); }
+    .inline-link.info {
+      background: var(--info-soft);
+      border-color: var(--info-border);
+      color: var(--info);
+    }
+    .inline-link.info:hover { border-color: var(--info); }
+
+    /* VIEW 3: KPI GATES & BENCHMARK METHODOLOGY */
+    .summary-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+    }
+    .summary-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .summary-ratio {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--ok);
+      white-space: nowrap;
+    }
+    .summary-ratio span { font-size: 14px; color: var(--text-3); font-weight: 500; }
+    .summary-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .summary-stat { display: inline-flex; align-items: center; gap: 6px; }
+
+    .kpi-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .kpi-card.pass { border-color: var(--ok-border); }
+    .kpi-card.fail { border-color: var(--err-border); }
+
+    .kpi-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .kpi-lbl {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-1);
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text-1);
+      word-break: break-word;
+    }
+    .kpi-card.pass .kpi-val { color: var(--ok); }
+    .kpi-card.fail .kpi-val { color: var(--err); }
+    .kpi-card.pending .kpi-val { color: var(--text-3); }
+
+    .kpi-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .method-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .method-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .method-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-1);
+      line-height: 1.38;
+    }
+    .method-desc {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    /* VIEW 4: STUDY & BLOG */
+    .link-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+      transition: border-color .15s, background .15s;
+    }
+    .link-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .link-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .link-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.42;
+      color: var(--text-1);
+      word-break: break-word;
+    }
+    .link-sub {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .link-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+    .mini-progress {
+      height: 4px;
+      border-radius: var(--r-pill);
+      background: var(--track);
+      overflow: hidden;
+      width: 100%;
+    }
+    .mini-progress-fill {
+      height: 100%;
+      border-radius: var(--r-pill);
+      background: var(--ok);
+    }
+    .mini-progress-fill.wip { background: var(--info); }
+
+    /* Mobile Bottom Dock (<768px) */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .dock-btn {
+      position: relative;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-3);
+      min-height: 46px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: color .15s, background .15s, border-color .15s;
+    }
+    .dock-btn.active {
+      color: var(--text-1);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .dock-btn.active::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 28%;
+      right: 28%;
+      height: 2px;
+      border-radius: 0 0 2px 2px;
+      background: var(--ember);
+    }
+    .dock-pill {
+      position: absolute;
+      top: 3px;
+      right: 18%;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: var(--r-pill);
+      background: var(--ember-strong);
+      color: var(--ember-ink);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 480px) {
+      .ring-wrap { width: 112px; height: 112px; }
+      .ring-pct { font-size: 24px; }
+      .hero-top { gap: 20px; }
+    }
+
+    @media (min-width: 768px) {
+      body { padding-bottom: 40px; }
+      .bottom-dock { display: none; }
+      .tablet-tabs { display: block; }
+      .icon-btn.desktop-only { display: inline-flex; }
+      .focus-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .phase-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .phase-title { min-height: 40px; }
+      .card-grid-2,
+      .card-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-toolbar {
+        margin: 0 0 14px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+      }
+      .ring-wrap { width: 128px; height: 128px; }
+      .ring-pct { font-size: 28px; }
+      .ring-sub { font-size: 11px; }
+    }
+
+    @media (min-width: 960px) {
+      .topbar-inner {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        padding: 0 24px;
+      }
+      .topbar-tabs { display: flex; }
+      .tablet-tabs { display: none; }
+      .container { padding: 24px 24px 40px; }
+      .hero-band { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+      .hero-card { grid-column: span 7; padding: 22px 24px; }
+      .stat-grid { grid-column: span 5; gap: 12px; }
+      .activity-band { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+      .activity-heat { grid-column: span 5; }
+      .activity-commits { grid-column: span 7; }
+    }
+
+    @media (min-width: 1080px) {
+      .card-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .heat-cell { aspect-ratio: 1.25; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./assets/icon.svg" alt="" class="brand-icon" />
+        <div class="brand-txt">
+          <div class="brand-title">架构学习进度</div>
+          <div class="brand-sub">
+            <span class="live-dot" id="live-dot"></span>
+            <span id="sync-label" class="brand-sub-txt mono">加载中</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="topbar-tabs" aria-label="主视图切换">
+        <div class="seg-bar">
+          <button class="seg-btn active" data-tab="overview">概览</button>
+          <button class="seg-btn" data-tab="slices">专题 <span class="seg-pill ember mono" data-badge="slices" style="display:none;"></span></button>
+          <button class="seg-btn" data-tab="kpi">硬门禁 <span class="seg-pill ok mono" data-badge="kpi"></span></button>
+          <button class="seg-btn" data-tab="study">学习</button>
+        </div>
+      </nav>
+
+      <div class="top-actions">
+        <button class="icon-btn sq" id="btn-refresh" title="拉取最新快照" aria-label="拉取最新快照">
+          <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <a class="icon-btn desktop-only" id="btn-labs" href="./index.html">
+          <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 16l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>互动课</span>
+        </a>
+        <a class="icon-btn" id="btn-blog" href="../">
+          <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span id="btn-blog-label">博客</span>
+        </a>
+        <button class="icon-btn sq" id="btn-theme" title="切换浅色/深色主题" aria-label="切换浅色或深色主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tablet-tabs" aria-label="视图切换">
+    <div class="seg-bar">
+      <button class="seg-btn active" data-tab="overview">概览</button>
+      <button class="seg-btn" data-tab="slices">专题 <span class="seg-pill ember mono" data-badge="slices" style="display:none;"></span></button>
+      <button class="seg-btn" data-tab="kpi">硬门禁 <span class="seg-pill ok mono" data-badge="kpi"></span></button>
+      <button class="seg-btn" data-tab="study">学习</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="pwa-tip" id="pwa-tip" style="display:none;">
+      <div class="pwa-tip-main">
+        <svg class="svg-ic pwa-tip-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        <span>点击浏览器「<strong>分享 → 添加到主屏幕</strong>」，作为全屏学习进度面板一键直达</span>
+      </div>
+      <button class="pwa-tip-close" id="pwa-tip-close" aria-label="关闭提示">
+        <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <section class="view active" id="view-overview">
+      <div class="hero-band">
+        <div class="hero-card" id="hero-ring-card"></div>
+        <div class="stat-grid" id="hero-stat-grid"></div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">CURRENT FOCUS</span>
+          <h2 class="section-h2">当前研学焦点</h2>
+        </div>
+        <span class="section-meta mono" id="focus-meta"></span>
+      </div>
+      <div class="focus-grid" id="focus-stack"></div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">STUDY PHASES</span>
+          <h2 class="section-h2">阶段路线图</h2>
+        </div>
+        <span class="section-meta">点击阶段筛选对应专题</span>
+      </div>
+      <div class="phase-grid" id="phase-grid"></div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">RHYTHM &amp; BENCHMARK BASELINE</span>
+          <h2 class="section-h2">学习节拍与测试基线</h2>
+        </div>
+        <span class="section-meta mono" id="heat-total"></span>
+      </div>
+      <div class="activity-band">
+        <div class="card activity-heat">
+          <div class="panel-head">
+            <span class="panel-title">近 28 天更新节拍</span>
+            <span class="panel-sub mono">4周前 – 今日</span>
+          </div>
+          <div class="heat-grid" id="heat-strip"></div>
+          <div class="heat-foot">
+            <span class="heat-readout mono" id="heat-readout">轻触方格查看单日更新频次</span>
+            <span class="heat-scale">
+              <span>少</span>
+              <i class="heat-swatch" style="background:var(--heat-0);border:1px solid var(--border);"></i>
+              <i class="heat-swatch" style="background:var(--heat-1);"></i>
+              <i class="heat-swatch" style="background:var(--heat-2);"></i>
+              <i class="heat-swatch" style="background:var(--heat-3);"></i>
+              <i class="heat-swatch" style="background:var(--heat-4);"></i>
+              <span>多</span>
+            </span>
+          </div>
+        </div>
+        <div class="card activity-commits">
+          <div class="panel-head">
+            <span class="panel-title">测试口径与技术栈基线</span>
+            <span class="panel-sub mono">DUAL-ENGINE SPEC</span>
+          </div>
+          <div class="baseline-list" id="baseline-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-slices">
+      <div class="filter-toolbar">
+        <div class="search-box">
+          <span class="search-ic">
+            <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </span>
+          <input type="search" id="slice-search" class="search-input" placeholder="搜索编号、标题或技术轨道（如 Rewind / AOI / UE5 / Iris）" />
+          <button class="search-clear" id="slice-search-clear" aria-label="清空搜索">
+            <svg class="svg-ic svg-ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="chip-row" id="slice-chips"></div>
+      </div>
+      <div class="section-head first">
+        <div class="section-titles">
+          <span class="eyebrow">TOPIC CATALOG</span>
+          <h2 class="section-h2">双引擎技术专题清单</h2>
+        </div>
+        <span class="section-meta mono" id="slice-count-meta"></span>
+      </div>
+      <div class="card-grid-2" id="slice-grid"></div>
+    </section>
+
+    <section class="view" id="view-kpi">
+      <div class="summary-card" id="kpi-summary-card"></div>
+      <div class="card-grid-2" id="kpi-grid"></div>
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">BENCHMARK METHODOLOGY</span>
+          <h2 class="section-h2">弱网仿真与压测说明</h2>
+        </div>
+        <span class="section-meta mono">30Hz · 150ms / 5% Loss</span>
+      </div>
+      <div class="card-grid-2" id="method-grid"></div>
+    </section>
+
+    <section class="view" id="view-study">
+      <div class="summary-card" id="ledger-summary-card"></div>
+      <div class="card-grid-2" id="ledger-grid"></div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">INTERACTIVE LESSONS</span>
+          <h2 class="section-h2">交互式课程与弱网模拟器</h2>
+        </div>
+        <span class="section-meta">同步本机自测进度</span>
+      </div>
+      <div class="card-grid-3" id="lessons-grid"></div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">REFERENCE CHEATSHEETS</span>
+          <h2 class="section-h2">常备速查参考卡</h2>
+        </div>
+        <span class="section-meta">移动端可读 · 支持打印</span>
+      </div>
+      <div class="card-grid-2" id="refs-grid"></div>
+
+      <div class="section-head">
+        <div class="section-titles">
+          <span class="eyebrow">ENGINEERING NOTES</span>
+          <h2 class="section-h2">通用技术笔记与踩坑卡片</h2>
+        </div>
+        <span class="section-meta mono" id="posts-meta"></span>
+      </div>
+      <div class="card-grid-2" id="posts-grid"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-dock" aria-label="底部导航">
+    <button class="dock-btn active" data-tab="overview">
+      <svg class="svg-ic svg-ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>概览</span>
+    </button>
+    <button class="dock-btn" data-tab="slices">
+      <span class="dock-pill mono" id="dock-badge-slices" style="display:none;"></span>
+      <svg class="svg-ic svg-ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+      <span>专题</span>
+    </button>
+    <button class="dock-btn" data-tab="kpi">
+      <svg class="svg-ic svg-ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>门禁</span>
+    </button>
+    <button class="dock-btn" data-tab="study">
+      <svg class="svg-ic svg-ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>学习</span>
+    </button>
+  </nav>
+
+  <script id="dashboard-snapshot" type="application/json">{"generated_at": "2026-12-31 08:00", "generated_at_iso": "2026-12-31T08:00:54.957920+00:00", "project_name": "双引擎实时动作联机 · 学习进度面板", "gh_source": "状态已同步", "phases": [{"id": "phase1", "title": "Phase 1 · Unity/.NET 9", "short": "Phase 1 Unity", "weeks": "Phase 1", "track": "unity", "core": true}, {"id": "phase2", "title": "Phase 2 · UE5 C++20/GAS/Iris/DS", "short": "Phase 2 UE5", "weeks": "Phase 2", "track": "ue5", "core": true}, {"id": "phase3", "title": "Phase 3 · 双轨性能对比", "short": "Phase 3 对比", "weeks": "Phase 3", "track": "both", "core": true}], "items": [{"id": "T01", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "30Hz 权威场地循环与 3D 预测和解 (Prediction)", "status": "done", "lesson": "learning/lessons/0002-fixed-tick-prediction-reconciliation.html"}, {"id": "T02", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "4 职能小队与 6 选 4 / Perk 构筑 (Build Loadout)", "status": "ready", "lesson": "learning/lessons/0001-go-to-modern-csharp-zero-alloc.html"}, {"id": "T03", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "权威 Boss AI：仇恨表与破击条 (Aggro / Break)", "status": "ready", "lesson": null}, {"id": "T04", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "弹反角力与 <=250ms 服务端回溯 (Server Rewind)", "status": "ready", "lesson": "learning/lessons/0003-parry-rewind-and-combustion-chain.html"}, {"id": "T05", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "90-Tick 4 人连携窗口与同步屏障 (Chain Barrier)", "status": "ready", "lesson": "learning/lessons/0003-parry-rewind-and-combustion-chain.html"}, {"id": "T06", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "倒地失血、牵引救援与战败仲裁 (Downed / Revive)", "status": "ready", "lesson": null}, {"id": "T07", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "主城 25m 空间网格 AOI 与位打包 Delta 压缩", "status": "ready", "lesson": null}, {"id": "T08", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "抗宕机结算与幂等凭证账本 (Instance Voucher)", "status": "ready", "lesson": null}, {"id": "T09", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "0 B/tick 零分配加固、Roslyn 门禁与弱网长稳压测", "status": "ready", "lesson": "learning/lessons/0001-go-to-modern-csharp-zero-alloc.html"}, {"id": "T10", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "Unity 6 薄白盒客户端与 mcp-unity 实机联调", "status": "ready", "lesson": null}, {"id": "T11", "phase": "phase1", "track": "unity", "week": "Phase 1", "title": "开源框架源码拆解：Fantasy-Next 与 ET 8", "status": "planned", "lesson": null}, {"id": "T12", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "纯 C++20 确定性内核 boss_core 与 ASan/UBSan 门禁", "status": "ready", "lesson": null}, {"id": "T13", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "UE5 Lyra CLI 构建、clangd 索引与 Unreal MCP 冒烟", "status": "ready", "lesson": null}, {"id": "T14", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "Iris 复制管线与主城 25m 空间 AOI 裁剪", "status": "ready", "lesson": null}, {"id": "T15", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "Mover 2.0 立体预测与原生 GAS 四角色 6 选 4 构筑", "status": "ready", "lesson": null}, {"id": "T16", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "GAS 弹反回溯 (<=250ms)、Boss 仇恨与破击", "status": "ready", "lesson": null}, {"id": "T17", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "UE5 90-Tick 4 人连携屏障与倒地牵引救援", "status": "ready", "lesson": null}, {"id": "T18", "phase": "phase2", "track": "ue5", "week": "Phase 2", "title": "UE5 Linux Headless DS 容器、Insights 与幂等结算", "status": "ready", "lesson": null}, {"id": "T19", "phase": "phase3", "track": "both", "week": "Phase 3", "title": "Unity vs UE5 同口径实测性能对比报告", "status": "planned", "lesson": null}, {"id": "T20", "phase": "phase3", "track": "both", "week": "Phase 3", "title": "双轨对抗演练（反作弊 / 宕机）与架构作品集收官", "status": "planned", "lesson": null}], "kpi_rows": [{"id": "weaknet_p99_cm", "label": "弱网位置误差 P99 (150ms/5%丢包)", "short_label": "弱网 P99 (<15cm)", "target_label": "< 15.0 cm", "measured": "< 15.0cm (断言通过)", "slice": "Phase 1", "verdict": "PASS"}, {"id": "steady_error_cm", "label": "稳态收敛误差", "short_label": "稳态误差 (<1cm)", "target_label": "< 1.0 cm", "measured": "< 1.0cm (断言通过)", "slice": "Phase 1", "verdict": "PASS"}, {"id": "hot_tick_alloc_bytes", "label": ".NET 9 热循环堆分配", "short_label": ".NET 9 堆分配 (0B)", "target_label": "0 B/tick", "measured": "0 B/tick", "slice": "Phase 1", "verdict": "PASS"}, {"id": "unity_tick_p99_ms", "label": "Unity / .NET 9 服 Tick P99", "short_label": "Unity Tick (<4ms)", "target_label": "< 4.0 ms", "measured": "—", "slice": "待实测", "verdict": "PENDING"}, {"id": "ue5_tick_p99_ms", "label": "UE5 Linux DS Tick P99", "short_label": "UE5 Tick (<8ms)", "target_label": "< 8.0 ms", "measured": "—", "slice": "待实测", "verdict": "PENDING"}, {"id": "downlink_kbps", "label": "单玩家下行带宽", "short_label": "下行带宽 (<35KB/s)", "target_label": "< 35.0 KB/s", "measured": "—", "slice": "待实测", "verdict": "PENDING"}, {"id": "voucher_duplicates", "label": "宕机结算凭证丢单 / 重复", "short_label": "宕机凭证 (0 错)", "target_label": "0 丢 / 0 重", "measured": "—", "slice": "待实测", "verdict": "PENDING"}], "activity_28d": [{"date": "2026-12-04", "count": 0}, {"date": "2026-12-05", "count": 0}, {"date": "2026-12-06", "count": 0}, {"date": "2026-12-07", "count": 0}, {"date": "2026-12-08", "count": 0}, {"date": "2026-12-09", "count": 0}, {"date": "2026-12-10", "count": 0}, {"date": "2026-12-11", "count": 0}, {"date": "2026-12-12", "count": 0}, {"date": "2026-12-13", "count": 0}, {"date": "2026-12-14", "count": 0}, {"date": "2026-12-15", "count": 0}, {"date": "2026-12-16", "count": 0}, {"date": "2026-12-17", "count": 0}, {"date": "2026-12-18", "count": 0}, {"date": "2026-12-19", "count": 0}, {"date": "2026-12-20", "count": 0}, {"date": "2026-12-21", "count": 0}, {"date": "2026-12-22", "count": 0}, {"date": "2026-12-23", "count": 0}, {"date": "2026-12-24", "count": 0}, {"date": "2026-12-25", "count": 0}, {"date": "2026-12-26", "count": 8}, {"date": "2026-12-27", "count": 15}, {"date": "2026-12-28", "count": 2}, {"date": "2026-12-29", "count": 0}, {"date": "2026-12-30", "count": 0}, {"date": "2026-12-31", "count": 0}], "learning": {"lessons": 3, "cheatsheets": 4}, "study": {"lessons": [{"file": "0001-go-to-modern-csharp-zero-alloc.html", "title": "第 1 课：从 Go 逃逸分析到现代 C# 零分配（0 B/tick）热循环", "href": "./lessons/0001-go-to-modern-csharp-zero-alloc.html"}, {"file": "0002-fixed-tick-prediction-reconciliation.html", "title": "专题 02：30Hz 定长步进、立体机动客户端预测与服务端和解", "href": "./lessons/0002-fixed-tick-prediction-reconciliation.html"}, {"file": "0003-parry-rewind-and-combustion-chain.html", "title": "专题 03：弹反有界回滚（Server Rewind）与 4 人 90-Tick 连携提交屏障", "href": "./lessons/0003-parry-rewind-and-combustion-chain.html"}], "cheatsheets": [{"file": "0001-dual-engine-architecture-map.html", "title": "速查卡 0001：双引擎 3D 动作共斗架构与指标映射", "href": "./reference/0001-dual-engine-architecture-map.html"}, {"file": "0002-go-to-csharp-zero-alloc-cheatsheet.html", "title": "速查卡 0002：Go 后端 → 现代 C# / .NET 9 零分配（0 B/tick）对照表", "href": "./reference/0002-go-to-csharp-zero-alloc-cheatsheet.html"}, {"file": "0003-netcode-prediction-rewind-chain-cheatsheet.html", "title": "速查卡 0003：30Hz 预测和解、有界回滚（Server Rewind）与 4 人连携屏障", "href": "./reference/0003-netcode-prediction-rewind-chain-cheatsheet.html"}, {"file": "0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html", "title": "速查卡 0004：Go / C# → 现代 C++20 & UE5（UObject / GAS / Mover 2.0 / Iris）", "href": "./reference/0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html"}], "blog_posts": [{"title": "定长步进、客户端预测与有界回滚的心智模型", "kind": "note", "domain": "netcode", "scope": "universal", "status": "evergreen", "updated": "2026-12-27", "summary": "用双时间线与单一权威状态机统一 30Hz Simulation Tick、客户端 Prediction/Reconciliation 与 <=250ms Server Rewind，并锚定跨引擎可复现弱网验收口径。", "route": "/universal/netcode/fixed-tick-prediction-and-rewind-overview.html"}, {"title": "C# 30Hz 热循环中接口装箱与闭包导致的隐式 GC 分配", "kind": "pitfall", "domain": "csharp-dotnet", "scope": "universal", "status": "evergreen", "updated": "2026-12-27", "summary": "值类型经接口参数装箱、LINQ/Lambda 捕获局部变量或热路径字符串插值会在 30Hz/60Hz 模拟循环产生持续堆分配，必须用泛型约束、`Span<T>` 与 Roslyn 门禁根治。", "route": "/universal/csharp-dotnet/pitfalls/0001-hidden-allocations-in-hot-tick.html"}], "topics": [{"id": "P1-T1", "phase": "Phase 1", "title": "现代 C# 零分配基础、30Hz 模拟步进与立体机动预测和解", "status": "learning", "next_focus": "完成预测与和解核心链路复核，补齐弱网重放边界技术笔记"}, {"id": "P1-T2", "phase": "Phase 1", "title": "四角色 6 选 4 + Perk 构筑、Boss 仇恨与破击状态机", "status": "not-started", "next_focus": "推进数据驱动构筑与配置表结构校验链路"}, {"id": "P1-T3", "phase": "Phase 1", "title": "弹反有界回滚 (<=250ms)、90-Tick 4 人连携屏障与倒地救援", "status": "not-started", "next_focus": "结合第 3 课连携模拟器完成弹反回溯与同步屏障状态机真值表预演"}, {"id": "P1-T4", "phase": "Phase 1", "title": "25m AOI Delta 压缩、抗宕机幂等结算、0 B/tick 长稳与开源拆解", "status": "not-started", "next_focus": "待战斗闭环完成后进入压测、抗宕机与 Fantasy/ET 源码对照"}, {"id": "P2-T1", "phase": "Phase 2", "title": "现代 C++20 内核、UE5 Lyra / Iris / Mover 2.0 / GAS 与 Linux DS", "status": "not-started", "next_focus": "Phase 1 收官后按统一 Benchmark 切入 UE5 Track"}, {"id": "P3-T1", "phase": "Phase 3", "title": "Unity vs UE5 同口径实测对比报告与对抗演练作品集", "status": "not-started", "next_focus": "汇总双 Track 实测指标并输出最终对比专题博客"}], "ledger_updated": "2026-12-27"}}</script>
+  <script>
+  (() => {
+    let DATA = JSON.parse(document.getElementById('dashboard-snapshot').textContent);
+    let activeTab = 'overview';
+    let activeFilter = 'all';
+    let searchQuery = '';
+
+    const svgIcon = (paths, cls = 'svg-ic') =>
+      `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+    const ICONS = {
+      sun: () => svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>'),
+      moon: () => svgIcon('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+      arrowUpRight: (cls = 'svg-ic svg-ic-sm') => svgIcon('<path d="M7 17L17 7"/><path d="M9 7h8v8"/>', cls),
+      arrowRight: (cls = 'svg-ic svg-ic-sm') => svgIcon('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>', cls),
+      eye: () => svgIcon('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>'),
+      activity: () => svgIcon('<path d="M22 12h-4l-3 7-6-14-3 7H2"/>'),
+      compass: () => svgIcon('<circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"/>'),
+      cpu: () => svgIcon('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4"/><path d="M15 2v4"/><path d="M9 18v4"/><path d="M15 18v4"/><path d="M2 9h4"/><path d="M2 15h4"/><path d="M18 9h4"/><path d="M18 15h4"/>', 'svg-ic svg-ic-sm'),
+      checkCircle: () => svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>', 'svg-ic svg-ic-sm'),
+      xCircle: () => svgIcon('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/>', 'svg-ic svg-ic-sm'),
+      clock: () => svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'svg-ic svg-ic-sm'),
+      layers: () => svgIcon('<path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 16l10 5 10-5"/><path d="M2 12l10 5 10-5"/>', 'svg-ic svg-ic-sm'),
+      sliders: () => svgIcon('<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>', 'svg-ic svg-ic-sm'),
+    };
+
+    const STATUS_META = {
+      done:        { label: '已完成', cls: 'b-ok' },
+      audit:       { label: '待复核', cls: 'b-ember' },
+      in_progress: { label: '进行中', cls: 'b-info' },
+      ready:       { label: '待开始', cls: 'b-neutral' },
+      open:        { label: '待整理', cls: 'b-neutral' },
+      planned:     { label: '规划中', cls: 'b-neutral' },
+    };
+
+    const TOPIC_META = {
+      mastered:      { label: '已掌握', cls: 'b-ok' },
+      learning:      { label: '学习中', cls: 'b-info' },
+      'not-started': { label: '未开始', cls: 'b-neutral' },
+    };
+
+    const VERDICT_META = {
+      PASS:    { label: '通过', cls: 'b-ok', icon: () => ICONS.checkCircle() },
+      FAIL:    { label: '未过', cls: 'b-err', icon: () => ICONS.xCircle() },
+      PENDING: { label: '待测', cls: 'b-neutral', icon: () => ICONS.clock() },
+    };
+
+    const BASELINE_SPECS = [
+      { tag: '30 Hz', tone: 'ember', title: '固定步进权威仿真 (33.3 ms / tick)', desc: '双时间线客户端预测 + 输入历史缓冲重演，消除帧率漂移' },
+      { tag: '弱网口径', tone: 'ok', title: '150 ms RTT · 5% 丢包 · 30 ms 抖动', desc: '位置误差 P99 < 15.0 cm，稳态收敛误差 < 1.0 cm' },
+      { tag: 'Unity 轨道', tone: '', title: 'Unity 6 · .NET 9 · Go 平台层', desc: '热循环目标 0 B/tick 零堆分配，Roslyn 静态分配门禁' },
+      { tag: 'UE5 轨道', tone: '', title: 'C++20 · GAS · Mover 2.0 · Iris · Linux DS', desc: '空间 AOI 裁剪 + ASan/UBSan + Unreal Insights 帧预算观测' },
+      { tag: '动作同步', tone: '', title: '<= 250 ms Server Rewind · 90-Tick 连携屏障', desc: '4 人小队状态同步、倒地救援仲裁与幂等结算凭证' },
+    ];
+
+    const BENCHMARK_METHODS = [
+      {
+        code: 'SIM 01',
+        title: '弱网注入与位置误差测量',
+        desc: '在固定 30Hz 仿真回路中注入 150ms RTT、5% 随机丢包与 30ms 抖动，持续比对客户端预测轨迹与权威服坐标，统计 P99 误差与稳态收敛。',
+        tag: '< 15 cm P99',
+      },
+      {
+        code: 'MEM 02',
+        title: '零堆分配与服务端 Tick 预算',
+        desc: '独立无头循环持续运行并统计热路径线程级内存分配（目标 0 B/tick），同步采样服务端单帧处理 P99 耗时与单玩家下行带宽。',
+        tag: '0 B/tick',
+      },
+      {
+        code: 'CMP 03',
+        title: '双引擎同口径对比原则',
+        desc: 'Unity/.NET 9 与 UE5/C++20 共享同一套 30Hz 状态机语义、弱网参数与输入样本序列，仅记录实测标量或测试断言上界，绝不虚构指标。',
+        tag: '同口径实测',
+      },
+      {
+        code: 'LAB 04',
+        title: '交互式弱网与屏障模拟器',
+        desc: '可在互动实验室中直接拖动 RTT、丢包与提交 Tick 参数，通过实时示波器与 4 通道时间线直观观察预测和解与 90-Tick 宽限窗口。',
+        tag: '进入互动实验室',
+        href: './index.html',
+      },
+    ];
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const lessonHref = (raw) => {
+      if (!raw) return '';
+      if (raw.startsWith('learning/')) return './' + raw.slice('learning/'.length);
+      if (raw.startsWith('./') || raw.startsWith('/')) return raw;
+      return './lessons/' + raw;
+    };
+
+    const relTimeFromIso = (iso) => {
+      if (!iso) return '';
+      const diff = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+      if (Number.isNaN(diff)) return '';
+      if (diff < 60) return '刚刚';
+      if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+      return `${Math.floor(diff / 86400)}天前`;
+    };
+
+    const applyTheme = (theme) => {
+      const next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      const btn = document.getElementById('btn-theme');
+      btn.innerHTML = next === 'dark' ? ICONS.sun() : ICONS.moon();
+      btn.setAttribute('title', next === 'dark' ? '切换浅色主题' : '切换深色主题');
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', next === 'light' ? '#F6F6F4' : '#0A0A0C');
+      try { localStorage.setItem('gfl:dash:theme', next); } catch {}
+    };
+
+    const initTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(initTheme);
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    const isFileProto = location.protocol === 'file:';
+    const blogBtn = document.getElementById('btn-blog');
+    const blogLbl = document.getElementById('btn-blog-label');
+    const labsBtn = document.getElementById('btn-labs');
+    if (isFileProto) {
+      blogBtn.setAttribute('href', './index.html');
+      blogLbl.textContent = '互动课';
+      if (labsBtn) labsBtn.style.display = 'none';
+    } else {
+      blogBtn.setAttribute('href', '../');
+      blogLbl.textContent = '博客';
+    }
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const tipDismissed = (() => { try { return localStorage.getItem('gfl:pwa-tip') === '1'; } catch { return false; } })();
+    if (isMobile && !isStandalone && !tipDismissed) {
+      document.getElementById('pwa-tip').style.display = 'flex';
+    }
+    document.getElementById('pwa-tip-close').addEventListener('click', () => {
+      document.getElementById('pwa-tip').style.display = 'none';
+      try { localStorage.setItem('gfl:pwa-tip', '1'); } catch {}
+    });
+
+    const switchTab = (tab, opts = {}) => {
+      if (!['overview', 'slices', 'kpi', 'study'].includes(tab)) return;
+      activeTab = tab;
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${tab}`));
+      document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      if (opts.filter) {
+        activeFilter = opts.filter;
+        renderSlices();
+      }
+      if (location.hash !== `#${tab}`) {
+        history.replaceState(null, '', `#${tab}`);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    window.addEventListener('hashchange', () => {
+      const h = location.hash.replace('#', '');
+      if (['overview', 'slices', 'kpi', 'study'].includes(h) && h !== activeTab) {
+        switchTab(h);
+      }
+    });
+
+    document.getElementById('btn-refresh').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-refresh');
+      btn.classList.add('is-spinning');
+      if (!isFileProto) {
+        try {
+          const res = await fetch(`./dashboard-data.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            DATA = await res.json();
+            renderAll();
+          }
+        } catch {}
+      }
+      setTimeout(() => btn.classList.remove('is-spinning'), 450);
+    });
+
+    function buildDialNotches() {
+      const lines = [];
+      for (let i = 0; i < 12; i += 1) {
+        const rad = (i * 30 - 90) * (Math.PI / 180);
+        const isMajor = i % 3 === 0;
+        const r1 = isMajor ? 55.5 : 57;
+        const r2 = 61;
+        const x1 = (64 + r1 * Math.cos(rad)).toFixed(2);
+        const y1 = (64 + r1 * Math.sin(rad)).toFixed(2);
+        const x2 = (64 + r2 * Math.cos(rad)).toFixed(2);
+        const y2 = (64 + r2 * Math.sin(rad)).toFixed(2);
+        lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--border-strong)" stroke-width="${isMajor ? '1.5' : '1'}" stroke-linecap="round" opacity="${isMajor ? '0.95' : '0.55'}"/>`);
+      }
+      return lines.join('');
+    }
+
+    function renderTopMeta() {
+      const isLive = String(DATA.gh_source || '').includes('已同步');
+      const dot = document.getElementById('live-dot');
+      dot.className = 'live-dot' + (isLive ? '' : ' cached');
+      const rel = relTimeFromIso(DATA.generated_at_iso);
+      document.getElementById('sync-label').textContent = `${DATA.gh_source} · ${rel || DATA.generated_at}`;
+    }
+
+    function renderOverview() {
+      const coreIds = new Set(DATA.phases.filter((p) => p.core !== false).map((p) => p.id));
+      const coreItems = DATA.items.filter((i) => coreIds.has(i.phase));
+      const total = coreItems.length || 1;
+      const doneC = coreItems.filter((i) => i.status === 'done').length;
+      const auditC = coreItems.filter((i) => i.status === 'audit').length;
+      const wipC = coreItems.filter((i) => i.status === 'in_progress').length;
+      const pct = Math.round((100 * doneC) / total);
+
+      const passKpi = DATA.kpi_rows.filter((k) => k.verdict === 'PASS').length;
+      const failKpi = DATA.kpi_rows.filter((k) => k.verdict === 'FAIL').length;
+      const totalKpi = DATA.kpi_rows.length;
+
+      document.querySelectorAll('[data-badge="slices"]').forEach((el) => {
+        if (auditC > 0) {
+          el.textContent = `${auditC}`;
+          el.style.display = 'inline-block';
+        } else {
+          el.style.display = 'none';
+        }
+      });
+      const mSlice = document.getElementById('dock-badge-slices');
+      if (auditC > 0) {
+        mSlice.textContent = `${auditC}`;
+        mSlice.style.display = 'inline-block';
+      } else {
+        mSlice.style.display = 'none';
+      }
+      document.querySelectorAll('[data-badge="kpi"]').forEach((el) => {
+        el.textContent = `${passKpi}/${totalKpi}`;
+      });
+
+      const r = 46;
+      const circ = 2 * Math.PI * r;
+      const doneLen = (doneC / total) * circ;
+      const auditLen = (auditC / total) * circ;
+      const wipLen = (wipC / total) * circ;
+
+      const arcMarkup = [
+        doneC > 0
+          ? `<circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${doneLen.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(-90 64 64)"/>`
+          : '',
+        auditC > 0
+          ? `<circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--ember)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${auditLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-doneLen).toFixed(2)}" transform="rotate(-90 64 64)"/>`
+          : '',
+        wipC > 0
+          ? `<circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--info)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${wipLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-(doneLen + auditLen)).toFixed(2)}" transform="rotate(-90 64 64)"/>`
+          : '',
+      ].join('');
+
+      document.getElementById('hero-ring-card').innerHTML = `
+        <div class="hero-top">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 128 128" aria-label="专题完成进度 ${pct}%">
+              ${buildDialNotches()}
+              <circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--track)" stroke-width="8"/>
+              ${arcMarkup}
+            </svg>
+            <div class="ring-center">
+              <div class="ring-pct mono">${pct}%</div>
+              <div class="ring-sub mono">${doneC}/${total} 专题</div>
+            </div>
+          </div>
+          <div class="hero-copy">
+            <div class="eyebrow">DUAL-ENGINE NETCODE TELEMETRY</div>
+            <h1 class="hero-h1">${esc(DATA.project_name)}</h1>
+            <p class="hero-desc">Unity 6 (.NET 9 + Go) × UE5 (C++20 / GAS / Iris) 实时同步与性能实测记录</p>
+          </div>
+        </div>
+        <div class="hero-legend">
+          <div class="legend-cell">
+            <span class="legend-lbl"><i class="sdot sdot-ok"></i>已完成</span>
+            <span class="legend-val mono">${doneC}</span>
+          </div>
+          <div class="legend-cell">
+            <span class="legend-lbl"><i class="sdot sdot-ember"></i>待复核</span>
+            <span class="legend-val mono" style="${auditC > 0 ? 'color:var(--ember);' : ''}">${auditC}</span>
+          </div>
+          <div class="legend-cell">
+            <span class="legend-lbl"><i class="sdot sdot-info"></i>进行中</span>
+            <span class="legend-val mono">${wipC}</span>
+          </div>
+          <div class="legend-cell">
+            <span class="legend-lbl"><i class="sdot sdot-neutral"></i>总专题数</span>
+            <span class="legend-val mono">${DATA.items.length}</span>
+          </div>
+        </div>
+      `;
+
+      const studyTotal = (DATA.study?.blog_posts?.length || 0) + (DATA.learning?.lessons || 0);
+      document.getElementById('hero-stat-grid').innerHTML = `
+        <button type="button" class="stat-tile ${auditC > 0 ? 'is-alert' : ''}" data-jump-tab="slices" data-jump-filter="audit">
+          <div class="stat-head">
+            <span class="stat-lbl">${auditC > 0 ? '<span class="pulse-dot"></span>' : ''}<span class="stat-lbl-txt">待复核</span></span>
+            <span class="stat-arrow">${ICONS.arrowUpRight()}</span>
+          </div>
+          <div class="stat-num mono ${auditC > 0 ? 'ember' : ''}">${auditC}</div>
+          <div class="stat-sub">当前阶段复核专题</div>
+        </button>
+        <button type="button" class="stat-tile" data-jump-tab="kpi">
+          <div class="stat-head">
+            <span class="stat-lbl"><span class="stat-lbl-txt">性能硬门禁</span></span>
+            <span class="stat-arrow">${ICONS.arrowUpRight()}</span>
+          </div>
+          <div class="stat-num mono ${failKpi > 0 ? 'err' : 'ok'}">${passKpi}<span class="stat-denom">/${totalKpi}</span></div>
+          <div class="stat-sub">${failKpi} 项未过 · 实测真值</div>
+        </button>
+        <button type="button" class="stat-tile" data-jump-tab="slices" data-jump-filter="done">
+          <div class="stat-head">
+            <span class="stat-lbl"><span class="stat-lbl-txt">已完成专题</span></span>
+            <span class="stat-arrow">${ICONS.arrowUpRight()}</span>
+          </div>
+          <div class="stat-num mono">${doneC}<span class="stat-denom">/${total}</span></div>
+          <div class="stat-sub">双引擎主线专题</div>
+        </button>
+        <button type="button" class="stat-tile" data-jump-tab="study">
+          <div class="stat-head">
+            <span class="stat-lbl"><span class="stat-lbl-txt">课程与笔记</span></span>
+            <span class="stat-arrow">${ICONS.arrowUpRight()}</span>
+          </div>
+          <div class="stat-num mono">${studyTotal}</div>
+          <div class="stat-sub">${DATA.learning?.lessons || 0} 互动课 · ${DATA.study?.blog_posts?.length || 0} 篇笔记</div>
+        </button>
+      `;
+
+      const audits = coreItems.filter((i) => i.status === 'audit');
+      const wips = coreItems.filter((i) => i.status === 'in_progress');
+      const readies = coreItems.filter((i) => i.status === 'ready');
+      const focusCards = [];
+
+      audits.forEach((a, idx) => {
+        focusCards.push(`
+          <div class="focus-card">
+            <div>
+              <div class="focus-kicker mono">${ICONS.eye()}<span>待复核 · ${esc(a.week)} · ${esc(a.track.toUpperCase())}</span></div>
+              <h3 class="focus-title">${esc(a.title)}</h3>
+            </div>
+            <div>
+              <div class="focus-meta mono">${ICONS.cpu()}<span class="focus-meta-txt">已完成核心仿真实现与弱网断言校验，进入边界复核</span></div>
+              <div class="btn-row" style="margin-top:10px;">
+                ${a.lesson ? `<a class="btn ${idx === 0 ? 'primary' : ''}" href="${esc(lessonHref(a.lesson))}">${ICONS.layers()}<span>进入配套互动课</span></a>` : ''}
+                <button type="button" class="btn" data-jump-tab="slices" data-jump-filter="phase:${esc(a.phase)}"><span>查看同阶段专题</span>${ICONS.arrowRight()}</button>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      wips.forEach((w) => {
+        focusCards.push(`
+          <div class="focus-card wip">
+            <div>
+              <div class="focus-kicker mono">${ICONS.activity()}<span>进行中 · ${esc(w.week)} · ${esc(w.track.toUpperCase())}</span></div>
+              <h3 class="focus-title">${esc(w.title)}</h3>
+            </div>
+            <div>
+              <div class="focus-meta mono">${ICONS.cpu()}<span class="focus-meta-txt">正在进行原型验证与核心指标采集</span></div>
+              <div class="btn-row" style="margin-top:10px;">
+                ${w.lesson ? `<a class="btn" href="${esc(lessonHref(w.lesson))}">${ICONS.layers()}<span>配套互动课</span></a>` : ''}
+                <button type="button" class="btn" data-jump-tab="slices" data-jump-filter="phase:${esc(w.phase)}"><span>查看同阶段专题</span>${ICONS.arrowRight()}</button>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      if (readies.length) {
+        const n = readies[0];
+        focusCards.push(`
+          <div class="focus-card next">
+            <div>
+              <div class="focus-kicker mono">${ICONS.compass()}<span>下一专题 · ${esc(n.week)} · ${esc(n.track.toUpperCase())}</span></div>
+              <h3 class="focus-title">${esc(n.title)}</h3>
+            </div>
+            <div>
+              <div class="focus-meta mono">${ICONS.cpu()}<span class="focus-meta-txt">完成当前复核后进入下一专题实验与基准采集</span></div>
+              <div class="btn-row" style="margin-top:10px;">
+                ${n.lesson ? `<a class="btn subtle-ok" href="${esc(lessonHref(n.lesson))}">${ICONS.layers()}<span>预习配套互动课</span></a>` : ''}
+                <button type="button" class="btn" data-jump-tab="slices" data-jump-filter="phase:${esc(n.phase)}"><span>查看全部专题</span>${ICONS.arrowRight()}</button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      document.getElementById('focus-meta').textContent = audits.length ? `${audits.length} 项待复核` : '持续推进中';
+      document.getElementById('focus-stack').innerHTML = focusCards.join('') || '<div class="card" style="color:var(--text-3);">暂无待处理焦点项。</div>';
+
+      document.querySelectorAll('[data-jump-tab]').forEach((el) => {
+        el.addEventListener('click', () => switchTab(el.dataset.jumpTab, { filter: el.dataset.jumpFilter }));
+      });
+
+      document.getElementById('phase-grid').innerHTML = DATA.phases.map((ph) => {
+        const pitems = DATA.items.filter((i) => i.phase === ph.id);
+        const pt = pitems.length || 1;
+        const d = pitems.filter((i) => i.status === 'done').length;
+        const a = pitems.filter((i) => i.status === 'audit').length;
+        const w = pitems.filter((i) => i.status === 'in_progress').length;
+        const pDone = (100 * d / pt).toFixed(1);
+        const pAudit = (100 * a / pt).toFixed(1);
+        const pWip = (100 * w / pt).toFixed(1);
+        const pctP = Math.round((100 * d) / pt);
+        return `
+          <button type="button" class="phase-card" data-phase-jump="${esc(ph.id)}">
+            <div>
+              <div class="phase-top">
+                <div class="phase-tags">
+                  <span class="micro-tag strong mono">${esc(ph.weeks)}</span>
+                  <span class="micro-tag muted mono">${esc(String(ph.track || '').toUpperCase())}</span>
+                </div>
+                <span class="phase-arrow">${ICONS.arrowRight()}</span>
+              </div>
+              <div class="phase-title" style="margin-top:10px;">${esc(ph.title)}</div>
+            </div>
+            <div>
+              <div class="stacked-bar" style="margin-bottom:10px;">
+                <div class="seg-done" style="width:${pDone}%"></div>
+                <div class="seg-audit" style="width:${pAudit}%"></div>
+                <div class="seg-wip" style="width:${pWip}%"></div>
+              </div>
+              <div class="phase-foot mono">
+                <span class="phase-pct">${pctP}%</span>
+                <span>${d}/${pitems.length} 完成${a ? ` · <span class="phase-audit-note">${a} 待复核</span>` : ''}${w ? ` · ${w} 进行` : ''}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-phase-jump]').forEach((el) => {
+        el.addEventListener('click', () => switchTab('slices', { filter: `phase:${el.dataset.phaseJump}` }));
+      });
+
+      const days = DATA.activity_28d || [];
+      const totalUpdates28 = days.reduce((s, d) => s + (d.count || 0), 0);
+      const activeDays = days.filter((d) => (d.count || 0) > 0).length;
+      document.getElementById('heat-total').textContent = `近 28 天 ${totalUpdates28} 次更新 · ${activeDays} 天活跃`;
+
+      const level = (c) => (c <= 0 ? '' : c <= 2 ? 'l1' : c <= 5 ? 'l2' : c <= 12 ? 'l3' : 'l4');
+      const strip = document.getElementById('heat-strip');
+      let defaultIdx = days.length - 1;
+      for (let i = days.length - 1; i >= 0; i -= 1) {
+        if ((days[i].count || 0) > 0) {
+          defaultIdx = i;
+          break;
+        }
+      }
+
+      strip.innerHTML = days.map((d, idx) =>
+        `<button type="button" class="heat-cell ${level(d.count)} ${idx === defaultIdx ? 'is-selected' : ''}" data-date="${esc(d.date)}" data-count="${d.count}" aria-label="${esc(d.date)} 更新 ${d.count} 次" title="${esc(d.date)}: ${d.count}"></button>`
+      ).join('');
+
+      const readout = document.getElementById('heat-readout');
+      if (days[defaultIdx]) {
+        readout.textContent = `${days[defaultIdx].date} · ${days[defaultIdx].count} 次更新`;
+      }
+      strip.querySelectorAll('.heat-cell').forEach((cell) => {
+        const show = () => {
+          strip.querySelectorAll('.heat-cell.is-selected').forEach((c) => c.classList.remove('is-selected'));
+          cell.classList.add('is-selected');
+          readout.textContent = `${cell.dataset.date} · ${cell.dataset.count} 次更新`;
+        };
+        cell.addEventListener('click', show);
+        cell.addEventListener('mouseenter', show);
+        cell.addEventListener('focus', show);
+      });
+
+      document.getElementById('baseline-list').innerHTML = BASELINE_SPECS.map((sp) => `
+        <div class="baseline-row">
+          <span class="spec-pill ${sp.tone} mono">${esc(sp.tag)}</span>
+          <div class="baseline-main">
+            <div class="baseline-val">${esc(sp.title)}</div>
+            <div class="baseline-desc">${esc(sp.desc)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSlices() {
+      const items = DATA.items;
+      const counts = {
+        all: items.length,
+        audit: items.filter((i) => i.status === 'audit').length,
+        in_progress: items.filter((i) => i.status === 'in_progress').length,
+        done: items.filter((i) => i.status === 'done').length,
+      };
+      const chips = [
+        { key: 'all', label: `全部 (${counts.all})` },
+        ...(counts.audit ? [{ key: 'audit', label: `待复核 (${counts.audit})` }] : []),
+        ...(counts.in_progress ? [{ key: 'in_progress', label: `进行中 (${counts.in_progress})` }] : []),
+        ...(counts.done ? [{ key: 'done', label: `已完成 (${counts.done})` }] : []),
+        ...DATA.phases.map((p) => ({ key: `phase:${p.id}`, label: p.short })),
+      ];
+      const chipWrap = document.getElementById('slice-chips');
+      chipWrap.innerHTML = chips.map((c) =>
+        `<button type="button" class="chip ${activeFilter === c.key ? 'active' : ''}" data-f="${esc(c.key)}">${esc(c.label)}</button>`
+      ).join('');
+      chipWrap.querySelectorAll('.chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.f;
+          renderSlices();
+        });
+      });
+
+      const clearBtn = document.getElementById('slice-search-clear');
+      clearBtn.classList.toggle('visible', searchQuery.length > 0);
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = items.filter((i) => {
+        if (activeFilter === 'audit' && i.status !== 'audit') return false;
+        if (activeFilter === 'in_progress' && i.status !== 'in_progress') return false;
+        if (activeFilter === 'done' && i.status !== 'done') return false;
+        if (activeFilter.startsWith('phase:') && i.phase !== activeFilter.slice(6)) return false;
+        if (q) {
+          const hay = `${i.id} ${i.title} ${i.track} ${i.week}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const trackDesc = { unity: 'Unity 6 / .NET 9', ue5: 'UE5 / C++20 / GAS', both: '双轨对比基准' };
+      document.getElementById('slice-count-meta').textContent = `显示 ${filtered.length} / ${items.length} 项`;
+      document.getElementById('slice-grid').innerHTML = filtered.length
+        ? filtered.map((i) => {
+          const sm = STATUS_META[i.status] || { label: i.status, cls: 'b-neutral' };
+          return `
+            <div class="slice-card ${i.status === 'audit' ? 'is-audit' : ''}">
+              <div>
+                <div class="slice-top">
+                  <div class="slice-meta-left">
+                    <span class="micro-tag strong mono">${esc(i.id)}</span>
+                    <span class="micro-tag mono">${esc(i.track)}</span>
+                    <span class="micro-tag muted mono">${esc(i.week)}</span>
+                  </div>
+                  <span class="badge ${sm.cls}">${esc(sm.label)}</span>
+                </div>
+                <div class="slice-title" style="margin-top:10px;">${esc(i.title)}</div>
+              </div>
+              <div class="slice-foot">
+                <span class="micro-tag muted mono">${esc(trackDesc[i.track] || i.track)}</span>
+                <div class="slice-links">
+                  ${i.lesson
+                    ? `<a class="inline-link info" href="${esc(lessonHref(i.lesson))}">${ICONS.layers()}<span>配套互动课</span>${ICONS.arrowRight()}</a>`
+                    : '<span class="micro-tag muted mono">专题研学</span>'}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')
+        : '<div class="card" style="color:var(--text-3);">没有匹配当前筛选条件的专题。</div>';
+    }
+
+    const searchInput = document.getElementById('slice-search');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderSlices();
+    });
+    document.getElementById('slice-search-clear').addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      renderSlices();
+      searchInput.focus();
+    });
+
+    function renderKpi() {
+      const rows = DATA.kpi_rows || [];
+      const passC = rows.filter((r) => r.verdict === 'PASS').length;
+      const failC = rows.filter((r) => r.verdict === 'FAIL').length;
+      const pendC = rows.filter((r) => r.verdict === 'PENDING').length;
+      const pctPass = rows.length ? (100 * passC / rows.length).toFixed(1) : '0';
+      const pctFail = rows.length ? (100 * failC / rows.length).toFixed(1) : '0';
+
+      document.getElementById('kpi-summary-card').innerHTML = `
+        <div class="summary-top">
+          <div>
+            <div class="eyebrow">HARD TELEMETRY GATES</div>
+            <h2 class="section-h2" style="margin-top:3px;">双引擎性能与正确性硬门禁</h2>
+            <div style="font-size:12.5px;color:var(--text-3);margin-top:3px;">仅收录真实压测标量或测试断言上界，绝不虚构指标</div>
+          </div>
+          <div class="summary-ratio mono">${passC}<span>/${rows.length}</span></div>
+        </div>
+        <div class="stacked-bar">
+          <div class="seg-done" style="width:${pctPass}%"></div>
+          <div class="seg-fail" style="width:${pctFail}%"></div>
+        </div>
+        <div class="summary-stats mono">
+          <span class="summary-stat"><i class="sdot sdot-ok"></i>通过 ${passC}</span>
+          <span class="summary-stat"><i class="sdot sdot-neutral"></i>待测 ${pendC}</span>
+          <span class="summary-stat"><i class="sdot" style="background:var(--err);"></i>未过 ${failC}</span>
+        </div>
+      `;
+
+      document.getElementById('kpi-grid').innerHTML = rows.map((r) => {
+        const vKey = String(r.verdict || 'PENDING').toUpperCase();
+        const vm = VERDICT_META[vKey] || VERDICT_META.PENDING;
+        return `
+          <div class="kpi-card ${vKey.toLowerCase()}">
+            <div class="kpi-top">
+              <div class="kpi-lbl">${esc(r.label)}</div>
+              <span class="badge ${vm.cls}">${vm.icon()}<span>${vm.label}</span></span>
+            </div>
+            <div class="kpi-val mono">${esc(r.measured)}</div>
+            <div class="kpi-foot mono">
+              <span>硬目标 ${esc(r.target_label)}</span>
+              <span class="micro-tag muted">阶段 ${esc(r.slice)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('method-grid').innerHTML = BENCHMARK_METHODS.map((m) => `
+        <div class="method-card">
+          <div>
+            <div class="method-head">
+              <span class="micro-tag strong mono">${esc(m.code)}</span>
+              ${m.href
+                ? `<a class="inline-link info" href="${esc(m.href)}"><span>${esc(m.tag)}</span>${ICONS.arrowRight()}</a>`
+                : `<span class="micro-tag muted mono">${esc(m.tag)}</span>`}
+            </div>
+            <div class="method-title" style="margin-top:10px;">${esc(m.title)}</div>
+          </div>
+          <p class="method-desc">${esc(m.desc)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderStudy() {
+      const study = DATA.study || {};
+      const topics = study.topics || [];
+      const mastered = topics.filter((t) => t.status === 'mastered').length;
+      const learning = topics.filter((t) => t.status === 'learning').length;
+      const totalT = topics.length || 1;
+
+      document.getElementById('ledger-summary-card').innerHTML = `
+        <div class="summary-top">
+          <div>
+            <div class="eyebrow">STUDY LEDGER</div>
+            <h2 class="section-h2" style="margin-top:3px;">个人学习掌握度台账</h2>
+            <div class="mono" style="font-size:12px;color:var(--text-3);margin-top:3px;">更新 ${esc(study.ledger_updated || '-')}</div>
+          </div>
+          <div class="summary-ratio mono">${mastered}<span>/${topics.length}</span></div>
+        </div>
+        <div class="stacked-bar">
+          <div class="seg-done" style="width:${(100 * mastered / totalT).toFixed(1)}%"></div>
+          <div class="seg-wip" style="width:${(100 * learning / totalT).toFixed(1)}%"></div>
+        </div>
+        <div class="summary-stats mono">
+          <span class="summary-stat"><i class="sdot sdot-ok"></i>已掌握 ${mastered}</span>
+          <span class="summary-stat"><i class="sdot sdot-info"></i>学习中 ${learning}</span>
+          <span class="summary-stat"><i class="sdot sdot-neutral"></i>未开始 ${Math.max(0, topics.length - mastered - learning)}</span>
+        </div>
+      `;
+
+      document.getElementById('ledger-grid').innerHTML = topics.length
+        ? topics.map((t) => {
+          const tm = TOPIC_META[t.status] || { label: t.status, cls: 'b-neutral' };
+          return `
+            <div class="slice-card">
+              <div>
+                <div class="slice-top">
+                  <div class="slice-meta-left">
+                    <span class="micro-tag strong mono">${esc(t.id)}</span>
+                    <span class="micro-tag muted mono">${esc(t.phase)}</span>
+                  </div>
+                  <span class="badge ${tm.cls}">${esc(tm.label)}</span>
+                </div>
+                <div class="slice-title" style="margin-top:10px;">${esc(t.title)}</div>
+                ${t.next_focus ? `<div class="link-sub" style="margin-top:6px;">${esc(t.next_focus)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')
+        : '<div class="card" style="color:var(--text-3);">暂无学习主题记录。</div>';
+
+      const lessons = study.lessons || [];
+      document.getElementById('lessons-grid').innerHTML = lessons.map((ls, idx) => {
+        let qBadge = '<span class="badge b-neutral">未自测</span>';
+        let pctQ = 0;
+        let progCls = '';
+        try {
+          const raw = localStorage.getItem('gfl:quiz:' + ls.file);
+          if (raw) {
+            const qd = JSON.parse(raw);
+            const tot = Number(qd.total) || 1;
+            const cor = Number(qd.correct) || 0;
+            pctQ = Math.min(100, Math.round((100 * cor) / tot));
+            if (qd.completed) {
+              qBadge = `<span class="badge b-ok mono">已通关 ${cor}/${tot}</span>`;
+            } else {
+              progCls = 'wip';
+              qBadge = `<span class="badge b-info mono">进行中 ${cor}/${tot}</span>`;
+            }
+          }
+        } catch {}
+        const idxStr = String(idx + 1).padStart(2, '0');
+        return `
+          <a class="link-card" href="${esc(ls.href)}">
+            <div>
+              <div class="link-top">
+                <span class="micro-tag strong mono">LESSON ${idxStr}</span>
+                ${qBadge}
+              </div>
+              <div class="link-title" style="margin-top:10px;">${esc(ls.title)}</div>
+            </div>
+            <div>
+              <div class="mini-progress" style="margin-bottom:8px;">
+                <div class="mini-progress-fill ${progCls}" style="width:${pctQ}%"></div>
+              </div>
+              <div class="link-foot mono">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ls.file)}</span>
+                <span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-2);flex-shrink:0;">进入课程 ${ICONS.arrowRight()}</span>
+              </div>
+            </div>
+          </a>
+        `;
+      }).join('');
+
+      const refs = study.cheatsheets || [];
+      document.getElementById('refs-grid').innerHTML = refs.map((rf, idx) => {
+        const refNum = String(idx + 1).padStart(2, '0');
+        return `
+          <a class="link-card" href="${esc(rf.href)}">
+            <div>
+              <div class="link-top">
+                <span class="micro-tag strong mono">REF ${refNum}</span>
+                <span class="badge b-neutral">可打印</span>
+              </div>
+              <div class="link-title" style="margin-top:10px;">${esc(rf.title)}</div>
+            </div>
+            <div class="link-foot mono">
+              <span>速查参考卡</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-2);">阅读 ${ICONS.arrowRight()}</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+
+      const posts = study.blog_posts || [];
+      document.getElementById('posts-meta').textContent = `共 ${posts.length} 篇`;
+      document.getElementById('posts-grid').innerHTML = posts.length
+        ? posts.map((p) => {
+          const href = isFileProto ? './index.html' : `..${p.route}`;
+          const isPitfall = p.kind === 'pitfall';
+          const kindBadge = isPitfall
+            ? '<span class="badge b-ember">踩坑卡片</span>'
+            : '<span class="badge b-info">技术笔记</span>';
+          return `
+            <a class="link-card" href="${esc(href)}">
+              <div>
+                <div class="link-top">
+                  <div class="slice-meta-left">
+                    ${kindBadge}
+                    ${p.domain ? `<span class="micro-tag muted mono">${esc(p.domain)}</span>` : ''}
+                  </div>
+                  ${p.updated ? `<span class="micro-tag muted mono">${esc(p.updated)}</span>` : ''}
+                </div>
+                <div class="link-title" style="margin-top:10px;">${esc(p.title)}</div>
+                ${p.summary ? `<div class="link-sub" style="margin-top:6px;">${esc(p.summary)}</div>` : ''}
+              </div>
+              <div class="link-foot mono">
+                <span>通用技术档案</span>
+                <span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-2);">阅读原文 ${ICONS.arrowUpRight()}</span>
+              </div>
+            </a>
+          `;
+        }).join('')
+        : '<div class="card" style="color:var(--text-3);">暂无公开文章。</div>';
+    }
+
+    function renderAll() {
+      renderTopMeta();
+      renderOverview();
+      renderSlices();
+      renderKpi();
+      renderStudy();
+    }
+
+    renderAll();
+    const initHash = location.hash.replace('#', '');
+    if (['overview', 'slices', 'kpi', 'study'].includes(initHash)) {
+      switchTab(initHash);
+    }
+  })();
+  </script>
+</body>
+</html>

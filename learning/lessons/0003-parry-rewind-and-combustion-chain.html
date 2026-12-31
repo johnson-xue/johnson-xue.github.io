@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>专题 03：弹反有界回滚（Server Rewind）与 4 人 90-Tick 连携提交屏障</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/quiz.js" defer></script>
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="课程导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <a class="topbar-btn" href="./0002-fixed-tick-prediction-reconciliation.html" title="上一课：专题 02">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+          <span>专题 02</span>
+        </a>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="相关速查卡">
+    <a class="subnav-pill" href="../reference/0001-dual-engine-architecture-map.html">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
+      <span>速查卡 0001：双引擎架构</span>
+    </a>
+    <a class="subnav-pill" href="../reference/0003-netcode-prediction-rewind-chain-cheatsheet.html">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+      <span>速查卡 0003：网码算法</span>
+    </a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>LAB 03 · PHASE 1 · REWIND &amp; COMMIT BARRIER</span></div>
+
+  <h1>专题 03：弹反有界回滚与 4 人 90-Tick 连携提交屏障</h1>
+  <p class="meta">Phase 1 · 预计耗时：25 分钟 · 核心机制：弹反有界回滚、90-Tick 多人连携提交屏障、倒地牵引救援</p>
+
+  <div class="callout">
+    <strong>本课单一成果（Tangible Win）</strong>：掌握 4 人动作共斗基准中最具挑战性的三类强交互同步难题——<code>150ms RTT</code> 下公平不穿帮的 <strong>Parry Clash 有界回滚</strong>、绝不死锁的 <strong>90-tick「4/4 满员连携 vs 2–3/4 部分连携」分布式提交屏障</strong>，以及<strong>受击即断的远程救援状态锁</strong>。
+  </div>
+
+  <h2>1. 为什么高延迟下“我明明按到弹反了却吃了伤害”？</h2>
+  <p>
+    Boss 的 <code>Telegraphed Clash Cleave</code> 前摇 <code>600ms</code>，防御弹反窗口仅 <code>200ms</code>（6 Tick）。在 <code>150ms RTT</code> 下，客户端看到金光闪起并按下弹反键时，这份 <code>Player Intent</code> 飞到权威服需要约 <code>75ms</code>（2–3 Tick），此时服务端早就推进过了判定帧。如果服务端只拿“当下帧”判定，<code>150ms</code> 玩家几乎永远弹不到。
+  </p>
+  <p>
+    经典解法来自 <a href="https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking" target="_blank" rel="noopener">Valve Source 引擎延迟补偿（Lag Compensation / Server Rewind）</a>：服务端用固定容量环形缓冲保存最近 <strong><code>&le; 250ms</code>（8 Tick）</strong> 的 Boss 攻击窗口与受击盒快照，按玩家意图附带的 <code>simulationTick</code> 回溯校验；超过 <code>250ms</code> 或伪造未来 Tick 一律拒收，既保住正常弱网手感，又堵死“拔网线卡弹反”的 lag-switch 外挂。
+  </p>
+
+  <h2>2. 4/4 满员连携 vs 2–3/4 部分连携分布式同步窗口</h2>
+  <p>
+    类似 Go 分布式系统里的两阶段提交与超时屏障——4 人超限连携本质上就是一个<strong>运行在 30Hz 确定性 Tick 轴上的有界 Commit Barrier</strong>：
+  </p>
+  <ul>
+    <li><strong>发起</strong>：任一满能量（<code>&ge; 3</code> 格）存活小队成员发 <code>CoopChain</code> 意图，服务端开启 <code>deadlineTick = startTick + 90</code>（<code>3.0s</code>）并下发。</li>
+    <li><strong>去重与有界宽限</strong>：用 4-bit <code>CommitMask</code> 记录槽位（同玩家重发 10 次报文不会重复计数）；允许 <code>&le; 5 ticks</code>（<code>150ms</code>）网络在途宽限，只要意图自身盖的 <code>clientTick &le; deadlineTick</code> 且在宽限内抵达即计入。</li>
+    <li><strong>永不死锁</strong>：凑齐 <code>4/4</code> 立即触发<strong>满员连携（2.4x + Break 破防延长 45t）</strong>；若有队友倒地或断线，到截止 Tick 强制按 <code>2–3/4</code> 结算<strong>部分连携（1.35x / 1.75x）</strong>或 <code>1/4</code> 单人大招并清空窗口。</li>
+  </ul>
+
+  <h2>3. 交互实验：调试 90-Tick 连携提交屏障</h2>
+  <div class="callout" data-sim="combustion-barrier">
+    <p class="sim-intro"><strong>迷你实验室（<code>startTick=1000</code>，<code>deadlineTick=1090</code>，宽限 <code>+5t</code>）</strong>：勾选响应队友、修改各端提交 Tick 与网络 RTT，观察服务端如何裁定「4/4 满员连携」与「2–3/4 部分连携」。</p>
+    <div class="sim-controls">
+      <label class="sim-control">网络 RTT：<input type="range" min="0" max="360" step="30" value="150" data-chain-rtt /> <code data-chain-rtt-val>150 ms</code></label>
+    </div>
+    <div class="table-wrap sim-table-wrap">
+      <table class="in-wrap">
+        <thead><tr><th>职能槽位（P0–P3）</th><th>是否响应</th><th>客户端提交 Tick（1000–1100）</th></tr></thead>
+        <tbody>
+          <tr><td>P0 · 压制（Aegis）</td><td><input type="checkbox" checked data-slot-commit data-slot-name="P0 压制" /></td><td><input type="number" min="1000" max="1100" value="1000" data-slot-tick /></td></tr>
+          <tr><td>P1 · 近战（Melee）</td><td><input type="checkbox" checked data-slot-commit data-slot-name="P1 近战" /></td><td><input type="number" min="1000" max="1100" value="1032" data-slot-tick /></td></tr>
+          <tr><td>P2 · 游走（Skirmish）</td><td><input type="checkbox" checked data-slot-commit data-slot-name="P2 游走" /></td><td><input type="number" min="1000" max="1100" value="1068" data-slot-tick /></td></tr>
+          <tr><td>P3 · 协力（Support）</td><td><input type="checkbox" checked data-slot-commit data-slot-name="P3 协力" /></td><td><input type="number" min="1000" max="1100" value="1089" data-slot-tick /></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div data-chain-output></div>
+  </div>
+
+  <h2>4. 主动回忆测验</h2>
+  <p class="quiz-score" data-quiz-score>自测进度：已答 0 / 4，答对 0 题</p>
+
+  <div class="quiz" data-answer="A"
+       data-explain-ok="Server Rewind 必须严格设置上界（本实验 250ms / 8 Tick），防止恶意客户端伪造高延迟时间戳无限回溯历史状态破坏对抗公平与内存边界。"
+       data-explain-err="回滚上限并非为了渲染帧率或结算去重，而是为了限制 lag-switch 外挂并锁定历史缓冲大小。">
+    <p class="q-stem">Q1. 为什么权威服务端在做弹反延迟补偿（Server Rewind）时必须硬性封顶 <code>&le; 250ms</code>？</p>
+    <button type="button" data-choice="A">A. 防止高延迟伪造包无限回溯破坏公平</button>
+    <button type="button" data-choice="B">B. 防止客户端本地动画帧率低于六十帧</button>
+    <button type="button" data-choice="C">C. 防止外围平台服重复生成战斗结算单</button>
+    <button type="button" data-choice="D">D. 防止空间网格裁剪掉视野内友方单位</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="C"
+       data-explain-ok="有界提交屏障绝不等待断线或倒地玩家：到了 deadlineTick + 有界宽限，服务端按实际响应人数（如 2–3 人）确定性结算「部分连携」并清空状态。"
+       data-explain-err="暂停房间或替玩家代发大招都会破坏动作共斗公平与权威性；正确设计是到截止步按实到人数确定性结算部分连携。">
+    <p class="q-stem">Q2. 4 人副本开启 90-tick 连携窗口期间，若 1 名队友突然断线或倒地，权威服务端应如何处理？</p>
+    <button type="button" data-choice="A">A. 整个战斗房间暂停等待掉线玩家重连</button>
+    <button type="button" data-choice="B">B. 系统强制替断线队友补交大招凑满员</button>
+    <button type="button" data-choice="C">C. 到截止步进按实到人数算部分连携</button>
+    <button type="button" data-choice="D">D. 取消已提交的大招并清空全员能量值</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="B"
+       data-explain-ok="服务端用 4 位槽位掩码（byte CommitMask）按 slot 置位天然幂等，即使弱网重传或外挂刷包 10 次，同一槽位最多贡献 1 位，零分配且防刷人数。"
+       data-explain-err="绝不能信任客户端禁按键，也不能靠随机延迟；服务端按槽位位掩码去重是最快、零分配且严格幂等的方案。">
+    <p class="q-stem">Q3. 弱网重发或外挂恶意连发 10 次连携确认包时，如何防止单人被重复计数骗出「4/4 满员连携」？</p>
+    <button type="button" data-choice="A">A. 依赖客户端发包一次后主动禁按键</button>
+    <button type="button" data-choice="B">B. 服务端用四位掩码去重同槽位提交</button>
+    <button type="button" data-choice="C">C. 服务端按到达时间只收最晚那份包</button>
+    <button type="button" data-choice="D">D. 服务端用随机锁延迟三秒再行统计</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="D"
+       data-explain-ok="P3 协力位的 16m 远程引导救援共需 90 个连续不受打断的权威 Tick；一旦在 Tick 65 受到 Boss 权威伤害或超距，服务端必须当步打断并清零通道进度，防状态锁残留。"
+       data-explain-err="受击打断逻辑必须由权威服在命中同一 Tick 内执行并重置引导状态，绝不能由客户端裁定或保留半截进度。">
+    <p class="q-stem">Q4. 协力位（Support）在 16m 内远程连线救援倒地队友至第 65/90 Tick 时被 Boss 击中，服务端必须如何结算？</p>
+    <button type="button" data-choice="A">A. 保留读条进度并在受击后继续引导</button>
+    <button type="button" data-choice="B">B. 立刻强制完成复活并补偿无敌状态</button>
+    <button type="button" data-choice="C">C. 由协力客户端本地裁定是否被打断</button>
+    <button type="button" data-choice="D">D. 服务端在受击当步打断并清零读条</button>
+    <div class="feedback"></div>
+  </div>
+
+  <h2>5. 推荐主源精读</h2>
+  <ul>
+    <li><strong>必读主源</strong>：<a href="https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking" target="_blank" rel="noopener">Valve Developer Community — Source Multiplayer Networking（Lag Compensation 章节）</a></li>
+    <li><strong>UE5 对照预习</strong>：<a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-ability-system-for-unreal-engine" target="_blank" rel="noopener">Epic Games — Gameplay Ability System Overview</a></li>
+  </ul>
+
+  <div class="callout callout-warn">
+    <strong>进阶思考</strong>：尝试把上方模拟器的网络 RTT 拉到 <code>240ms</code> 并取消勾掉一名队友，观察服务端如何在 <code>+5t</code> 有界宽限与反作弊上限之间权衡，以及 4/4 满员连携的 Break 破防延长 <code>+45t</code> 状态机边界。
+  </div>
+  </main>
+</body>
+</html>

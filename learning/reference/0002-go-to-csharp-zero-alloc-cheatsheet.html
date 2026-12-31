@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>速查卡 0002：Go 后端 → 现代 C# / .NET 9 零分配（0 B/tick）对照表</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="主导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn topbar-btn--ember" data-print-page>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+          <span>打印<span class="hide-sm">速查卡</span></span>
+        </button>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="其他速查卡">
+    <a class="subnav-pill" href="./0001-dual-engine-architecture-map.html">速查卡 0001：双引擎架构</a>
+    <a class="subnav-pill" href="./0003-netcode-prediction-rewind-chain-cheatsheet.html">速查卡 0003：网码核心算法</a>
+    <a class="subnav-pill" href="../lessons/0001-go-to-modern-csharp-zero-alloc.html">专题 01：Go → 现代 C# 零分配实战</a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>REFERENCE 02 · PRINT-READY CHEATSHEET</span></div>
+
+  <h1>速查卡 0002：Go 后端 → 现代 C# / .NET 9 零分配（0 B/tick）对照表</h1>
+  <p class="meta">面向已有 Go 大服/多进程 Actor 经验的工程师 · 适用模块：<code>Shared.Core</code> 共享确定性核心 &amp; <code>.NET 9</code> 权威战斗服</p>
+
+  <h2>1. 内存布局与生命周期核心差异</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>机制维度</th>
+        <th>Go（已知基线）</th>
+        <th>现代 C# / .NET 9（战斗服热路径规则）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>栈 vs 堆决定权</strong></td>
+        <td>编译器逃逸分析（<code>go build -gcflags=-m</code>）自动把逃逸变量挪到堆</td>
+        <td>类型声明决定一半：<code>class</code> 永远在托管堆；<code>struct</code> 按内联值存放（栈/数组内/父对象内）；<strong><code>ref struct</code> 由编译期强制禁止逃逸到堆</strong></td>
+      </tr>
+      <tr>
+        <td><strong>切片视图</strong></td>
+        <td><code>[]byte</code>（24B 头，指针可能逃逸）</td>
+        <td><code>Span&lt;T&gt;</code> / <code>ReadOnlySpan&lt;T&gt;</code>（<code>ref struct</code>，仅活在栈上，不能进 <code>class</code> 字段、不能跨 <code>await</code>）；跨 <code>await</code> 用 <code>Memory&lt;T&gt;</code></td>
+      </tr>
+      <tr>
+        <td><strong>大结构体传参</strong></td>
+        <td>传指针 <code>*PlayerIntent</code>（可能触发逃逸）</td>
+        <td><code>readonly struct</code> + <code>in PlayerIntent</code> 按只读引用传栈地址，避免拷贝且防止编译器产生防御性副本</td>
+      </tr>
+      <tr>
+        <td><strong>对象池与缓冲区</strong></td>
+        <td><code>sync.Pool</code>（每次 GC 可能清空）</td>
+        <td><code>ArrayPool&lt;byte&gt;.Shared</code>（收发包缓冲）+ 战斗房间启动时预分配定长结构体数组（如 <code>PlayerSlot[4]</code>、<code>RingBuffer[128]</code>）</td>
+      </tr>
+      <tr>
+        <td><strong>并发执行模型</strong></td>
+        <td>Goroutine + Channel / Actor 邮箱</td>
+        <td>单战斗房间 = 单线程确定性 <code>30 Hz</code> 步进（类似 Fantasy/ET 的 <code>Fiber</code>），网络收包写入无锁环形队列，热循环零锁零 <code>async</code> 分配</td>
+      </tr>
+      <tr>
+        <td><strong>GC 形态</strong></td>
+        <td>无分代并发三色标记清扫</td>
+        <td>分代 GC（Gen0 / Gen1 / Gen2 + LOH）；<strong>Gen0 一旦为 0 B/tick，热循环期间 GC 停顿即为 0 ms</strong></td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. 热循环（30 Hz Tick）高频隐式堆分配陷阱</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>写法（反例）</th>
+        <th>为何产生堆分配</th>
+        <th>零分配替代方案（正例）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>void Apply(IState s)</code> 传入 <code>struct</code></td>
+        <td><strong>装箱（Boxing）</strong>：把值类型包进托管堆对象头</td>
+        <td>泛型约束 <code>void Apply&lt;T&gt;(ref T s) where T : struct, IState</code></td>
+      </tr>
+      <tr>
+        <td><code>players.Where(p =&gt; p.Alive).ToList()</code></td>
+        <td>LINQ 委托 + 迭代器对象 + 动态 <code>List</code> 扩容</td>
+        <td>裸 <code>for (int i = 0; i &lt; count; i++)</code> 遍历定长数组或 <code>Span&lt;T&gt;</code></td>
+      </tr>
+      <tr>
+        <td>Lambda 捕获局部变量（Closure）</td>
+        <td>编译器生成隐藏 <code>DisplayClass</code> 堆对象</td>
+        <td><code>static</code> 方法 + 显式参数传递，绝不在热 Tick 内构造闭包</td>
+      </tr>
+      <tr>
+        <td><code>$"tick={tick} hp={hp}"</code> 热路径日志</td>
+        <td>格式化拼接分配 <code>string</code></td>
+        <td>仅在慢路径/错误路径记录，或使用结构化无分配缓冲 / <code>LoggerMessage</code> 源生成</td>
+      </tr>
+      <tr>
+        <td><code>foreach</code> 遍历非结构化 <code>IEnumerable&lt;T&gt;</code></td>
+        <td>接口枚举器装箱</td>
+        <td>直接用 <code>for</code> 索引或遍历 <code>Span&lt;T&gt;</code> / 数组</td>
+      </tr>
+      <tr>
+        <td><code>async Task</code> 返回热点方法</td>
+        <td>未命中同步快速路径时分配 <code>Task</code> 状态机</td>
+        <td>热 Tick 保持纯同步；IO 边缘优先用 <code>ValueTask</code>（注意不可二次 <code>await</code>）</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. Unity 客户端 vs 权威服的时间边界</h2>
+  <ul>
+    <li><strong>权威/预测模拟（<code>Shared.Core</code> / <code>FixedUpdate</code> / 定长累加器）</strong>：严格使用 <code>TickClock.FixedDeltaSeconds</code>（<code>1/30s</code>）和单调递增 <code>uint simulationTick</code>；禁止出现 <code>DateTime.Now</code>、<code>Time.deltaTime</code> 或无种子随机。</li>
+    <li><strong>视觉表现层（Unity <code>Update</code>）</strong>：仅读取“上一 Tick”和“当前 Tick”的快照做平滑插值（Interpolation）、相机跟随、弹反/多人连携演出，永不反写权威状态。</li>
+  </ul>
+
+  <h2>4. 零 IDE 验证命令（.NET 9）</h2>
+  <pre><code># 1. 实时监控热循环分配率（目标稳态 Allocation Rate = 0 B/sec，Gen0 GC = 0）
+dotnet-counters monitor --process-id &lt;PID&gt; --counters System.Runtime
+
+# 2. 采集 30 秒火焰图（配合 speedscope 定位残留分配点）
+dotnet-trace collect --process-id &lt;PID&gt; --duration 00:00:30 --output world-soak.nettrace
+
+# 3. 导出堆快照做压测前后 diff
+dotnet-gcdump collect --process-id &lt;PID&gt; --output world-heap.gcdump</code></pre>
+
+  <h2>5. 官方主源</h2>
+  <ul>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines" target="_blank" rel="noopener">Microsoft Learn — Memory&lt;T&gt; and Span&lt;T&gt; usage guidelines</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters" target="_blank" rel="noopener">Microsoft Learn — dotnet-counters performance monitoring</a></li>
+  </ul>
+  </main>
+</body>
+</html>

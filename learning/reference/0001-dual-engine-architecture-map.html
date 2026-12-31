@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>速查卡 0001：双引擎 3D 动作共斗架构与指标映射</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="主导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn topbar-btn--ember" data-print-page>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+          <span>打印<span class="hide-sm">速查卡</span></span>
+        </button>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="其他速查卡">
+    <a class="subnav-pill" href="./0002-go-to-csharp-zero-alloc-cheatsheet.html">速查卡 0002：Go → C# 零分配</a>
+    <a class="subnav-pill" href="./0003-netcode-prediction-rewind-chain-cheatsheet.html">速查卡 0003：网码核心算法</a>
+    <a class="subnav-pill" href="./0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html">速查卡 0004：C++20 / UE5 GAS &amp; Iris</a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>REFERENCE 01 · PRINT-READY CHEATSHEET</span></div>
+
+  <h1>速查卡 0001：双引擎 3D 动作共斗架构映射</h1>
+  <p class="meta">用途：开发、架构评审与双端对标速查（可打印） · 基准场景：4 人 3D 实时动作 Boss 共斗（Unity 6 / .NET 9 vs UE5 C++20 / Linux DS）</p>
+
+  <h2>1. 四人小队职能原型与白盒验证焦点</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>槽位原型</th>
+        <th>Combat Role</th>
+        <th>核心白盒机制</th>
+        <th>重点验证的联机工程难题</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>P0 · 压制位</strong></td>
+        <td><strong>Aegis</strong>（前排压制）</td>
+        <td>前排重击、<code>1.8x</code> 仇恨系数、正面拼刀弹反（Parry Clash）高削韧</td>
+        <td><strong>Aggro Table</strong> 动态拉扯 + 有界 <strong>Server Rewind</strong>（<code>&le; 250ms</code>）弹反判定</td>
+      </tr>
+      <tr>
+        <td><strong>P1 · 近战位</strong></td>
+        <td><strong>Assault-Melee</strong>（立体近战）</td>
+        <td>近战连段、立体滑翔与空中追击、可扩充能量槽（上限可从 <code>3</code> 扩至 <code>6</code> 格）</td>
+        <td>3D 立体机动 <strong>Prediction</strong> / <strong>Reconciliation</strong> + 威能构筑上限与冷却刷新</td>
+      </tr>
+      <tr>
+        <td><strong>P2 · 游走位</strong></td>
+        <td><strong>Assault-Skirmish</strong>（游走切入）</td>
+        <td>远程投射物骚扰 + 瞬步绕背近战背击倍率（Backstab）</td>
+        <td>权威投射物命中判定 + 服务端朝向点积防伪造背击</td>
+      </tr>
+      <tr>
+        <td><strong>P3 · 协力位</strong></td>
+        <td><strong>Support</strong>（治疗援护）</td>
+        <td>远程光束输出 + 队友连线治疗 + <code>16m</code> 远程引导救援倒地队友</td>
+        <td>多实体连线状态锁、受击/超距打断、构筑切换治疗与输出权重</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. 七大核心系统双引擎落点对照（共享契约源）</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>4 人共斗机制</th>
+        <th>共享契约层</th>
+        <th>Track 1：Unity 6 + .NET 9</th>
+        <th>Track 2：UE5 C++20 + Linux DS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>6 选 4 技能 + 构筑词条</strong></td>
+        <td>技能表 + 词条表 + 静态代码生成</td>
+        <td><code>Shared.Core</code> 预烘焙 <code>LoadoutModifierMask</code>（无反射、0 分配）</td>
+        <td><strong>GAS</strong> <code>UGameplayAbility</code> + <code>UGameplayEffect</code> + <code>FGameplayTag</code></td>
+      </tr>
+      <tr>
+        <td><strong>立体机动与碰撞</strong></td>
+        <td>共享竞技场几何（60m、+3m/+6m 高台、掩体与滑翔点）</td>
+        <td>客户端与权威战斗服共用同一套 C# 确定性运动学步进</td>
+        <td><code>CMC</code>（<code>SavedMoves</code>/<code>ServerMove</code>）+ <strong>Mover 2.0</strong> 自定义滑翔模式</td>
+      </tr>
+      <tr>
+        <td><strong>弹反 / 极限闪避</strong></td>
+        <td><code>ParryWindowTicks=6</code>，<code>MaxRewindMs=250</code></td>
+        <td>固定容量环形缓冲区回溯 Boss 攻击窗口与受击盒</td>
+        <td>GAS <code>FPredictionKey</code> 本地预测 + 服务端时间轴回滚校验</td>
+      </tr>
+      <tr>
+        <td><strong>Boss 仇恨表 + Break 破防</strong></td>
+        <td>Boss 参数契约（<code>12000 HP</code> / <code>1000 Break</code> / <code>300s</code>）</td>
+        <td>定长 <code>float[4]</code> 仇恨表 + 种子化确定性 FSM</td>
+        <td>权威 Boss <code>AActor</code> + Push Model 复制 <code>BreakGauge</code> 与状态枚举</td>
+      </tr>
+      <tr>
+        <td><strong>4/4 满员与 2–3/4 部分连携</strong></td>
+        <td><code>WindowTicks=90</code>，<code>GraceTicks=5</code>，倍率 <code>1.0/1.35/1.75/2.4</code></td>
+        <td>权威战斗服按 Tick 推进的 <code>byte</code> 位掩码屏障状态机</td>
+        <td>权威 <code>UCoopChainComponent</code> + Iris 复制截止 Tick + <code>ServerCommit</code> RPC</td>
+      </tr>
+      <tr>
+        <td><strong>倒地与远程救援</strong></td>
+        <td><code>Bleedout=600t</code>，<code>Revive=90t</code>，<code>Tether=16m</code></td>
+        <td>固定槽位状态枚举 + 同 Tick 伤害/距离打断检查</td>
+        <td>GAS <code>State.Downed</code> Tag + 引导型 <code>UGameplayAbility</code> 受击取消任务</td>
+      </tr>
+      <tr>
+        <td><strong>共享主城 AOI &amp; 幂等结算</strong></td>
+        <td><code>AoiRadius=25m</code> + <code>settlement.proto</code>（<code>Instance Voucher</code>）</td>
+        <td>池化空间哈希网格 + 位压缩增量快照 + 外围平台服幂等落库</td>
+        <td><strong>Iris</strong> <code>bUseIris=true</code> 空间过滤器 + <code>NetDormancy</code> + 同源平台服幂等落库</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. 双端通用弱网与性能基准指标</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>验证项</th>
+        <th>弱网 / 压测条件</th>
+        <th>Unity / .NET 9 基线目标</th>
+        <th>UE5 Linux DS 基线目标</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>弱网位置与手感</td>
+        <td><code>150ms RTT / 5% 丢包 / 30ms 抖动 / 2% 乱序</code></td>
+        <td>位置误差 P99 <code>&lt; 15cm</code>；弹反/连携/救援 0 卡死</td>
+        <td>位置误差 P99 <code>&lt; 15cm</code>；<code>Net PktLag=150 PktLoss=5</code> 通过</td>
+      </tr>
+      <tr>
+        <td>热循环 CPU &amp; 内存</td>
+        <td>5 分钟 4 人全机制连续压测</td>
+        <td>热 Tick <code>0 B/tick</code>；P99 Tick <code>&lt; 4ms</code></td>
+        <td>P99 Tick <code>&lt; 8ms</code>；GC 尖峰 <code>&lt; 5ms</code>；ASan/UBSan <code>0</code> 报错</td>
+      </tr>
+      <tr>
+        <td>AOI 与带宽</td>
+        <td>4 人副本 &amp; 4 人 + 50 Bot 共享主城模式</td>
+        <td>仅 <code>25m</code> 内全频同步；4 人下行 <code>&lt; 35 KB/s</code></td>
+        <td>Iris <code>25m</code> 裁剪生效；4 人下行 <code>&lt; 35 KB/s</code></td>
+      </tr>
+      <tr>
+        <td>反外挂与防重放</td>
+        <td>2x 加速、越界、伪造未装备技能、10x 刷包</td>
+        <td>100% 拒绝或钳制；0 非法伤害/冷却绕过</td>
+        <td>100% 拒绝或回滚；Validated RPC 零越权</td>
+      </tr>
+      <tr>
+        <td>崩服幂等结算</td>
+        <td>击杀前/后 <code>kill -9</code> + 同凭证重放 5 次</td>
+        <td>0 资产丢失；<strong>幂等结算凭证</strong>严格只入账 1 次</td>
+        <td>0 资产丢失；<strong>幂等结算凭证</strong>严格只入账 1 次</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>4. 权威溯源</h2>
+  <ul>
+    <li><a href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">Gabriel Gambetta — Fast-Paced Multiplayer</a>（预测、和解、实体插值）</li>
+    <li><a href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/" target="_blank" rel="noopener">Glenn Fiedler — What Every Programmer Needs To Know About Game Networking</a>（UDP、快照压缩与位打包）</li>
+    <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/iris-replication-system-in-unreal-engine" target="_blank" rel="noopener">Epic Games — Iris Replication System</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-ability-system-for-unreal-engine" target="_blank" rel="noopener">Gameplay Ability System</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mover-in-unreal-engine" target="_blank" rel="noopener">Mover</a></li>
+  </ul>
+  </main>
+</body>
+</html>

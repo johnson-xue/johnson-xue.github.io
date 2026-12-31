@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>专题 02：30Hz 定长步进、立体机动客户端预测与服务端和解</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/quiz.js" defer></script>
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="课程导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <a class="topbar-btn" href="./0001-go-to-modern-csharp-zero-alloc.html" title="上一课：专题 01">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+          <span class="hide-sm">专题 01</span>
+        </a>
+        <a class="topbar-btn" href="./0003-parry-rewind-and-combustion-chain.html" title="下一课：专题 03">
+          <span class="hide-sm">专题 03</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+        </a>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="相关速查卡">
+    <a class="subnav-pill" href="../reference/0003-netcode-prediction-rewind-chain-cheatsheet.html">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+      <span>速查卡 0003：网码算法</span>
+    </a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>LAB 02 · PHASE 1 · PREDICTION &amp; RECONCILIATION</span></div>
+
+  <h1>专题 02：30Hz 定长步进、立体机动客户端预测与服务端和解</h1>
+  <p class="meta">Phase 1 · 预计耗时：25 分钟 · 主题范围：30Hz 动作共斗客户端预测、重放与服务端权威和解</p>
+
+  <div class="callout">
+    <strong>本课单一成果（Tangible Win）</strong>：彻底吃透在 <code>150ms RTT / 5% 丢包 / 30ms 抖动</code> 弱网下，如何让 3D 动作共斗中的冲刺、二段跳与空中滑翔既保持 <strong>0ms 本地按键响应</strong>，又能由权威服防住加速/穿墙外挂，且位置误差 <code>P99 &lt; 15cm</code>。
+  </div>
+
+  <h2>1. 为什么 Go 后台常见的 TCP 请求-响应撑不起 3D 动作游戏？</h2>
+  <p>
+    在传统 Go 外围大服里，TCP 保证有序可靠非常省心；但在 <strong>30 Hz</strong> 实时动作副本里，按照 <a href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/" target="_blank" rel="noopener">Glenn Fiedler 的经典剖析</a>，一旦发生 <code>5%</code> 丢包，TCP 的重传与按序递交会触发<strong>队头阻塞（Head-of-Line Blocking）</strong>——一个已经过时的 100ms 前的位置包会死死卡住后面刚到达的新快照。
+  </p>
+  <p>
+    因此动作战斗层走 <strong>UDP（或定制轻可靠通道）</strong>：输入意图（<code>Player Intent</code>）携带单调 <code>inputSeq</code> 与 <code>simulationTick</code> 高频发送，过时状态直接被更新快照覆盖，绝不为一帧旧包卡住整条管线。
+  </p>
+
+  <h2>2. 预测（Prediction）+ 和解（Reconciliation）+ 插值（Interpolation）的分工</h2>
+  <p>对照 <a href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">Gabriel Gambetta 的 <em>Fast-Paced Multiplayer</em></a>，你在客户端看到的画面其实同时存在两条时间线：</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>主控角色（你自己）→ 活在“未来”</h3>
+      <p>按下二段跳或空中滑翔的当帧，客户端立即调用 <code>Shared.Core</code> 共享确定性运动学公式推进本地位置，并把该条 <code>Player Intent</code> 压入固定环形缓冲。等 <code>150ms</code> 后服务端回传历史快照 <code>ackSeq</code> 时，客户端先回滚到服务端权威位置，再把 <code>seq &gt; ackSeq</code> 的未确认输入逐条重放——只要双端公式完全同源，重放结果与本地预测几乎零偏差。</p>
+    </div>
+    <div class="card">
+      <h3>队友与 Boss → 活在“过去（约 100ms）”</h3>
+      <p>你不可能准确猜中其他 3 名队友下一帧往哪闪避。强行外推只会导致高频拉回鬼畜。正确做法是让渲染层把远端实体滞后约 <code>100ms</code>（2–3 个快照），在相邻两条权威快照之间平滑插值，彻底消灭 30Hz 阶梯跳变。</p>
+    </div>
+  </div>
+
+  <h2>3. 交互实验：亲手调节 RTT 与丢包率观察预测与和解</h2>
+  <div class="callout" data-sim="prediction-reconcile">
+    <p class="sim-intro"><strong>迷你实验室（30Hz 冲刺滑翔 3 秒）</strong>：切换“预测+和解”与“纯服务端回传”，拉高 RTT 与丢包率对比按键体感延迟与稳态误差。</p>
+    <div class="sim-controls">
+      <label class="sim-control">RTT：<input type="range" min="0" max="300" step="10" value="150" data-sim-rtt /> <code data-sim-rtt-val>150 ms</code></label>
+      <label class="sim-control">丢包率：<input type="range" min="0" max="20" step="1" value="5" data-sim-loss /> <code data-sim-loss-val>5%</code></label>
+      <label class="sim-control">模式：
+        <select data-sim-mode>
+          <option value="predict" selected>客户端预测 + 服务端和解</option>
+          <option value="no-predict">纯服务端回传（无预测）</option>
+        </select>
+      </label>
+      <button type="button" data-sim-run>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+        <span>重跑模拟</span>
+      </button>
+    </div>
+    <div data-sim-output></div>
+  </div>
+
+  <h2>4. 主动回忆测验</h2>
+  <p class="quiz-score" data-quiz-score>自测进度：已答 0 / 4，答对 0 题</p>
+
+  <div class="quiz" data-answer="C"
+       data-explain-ok="TCP 为了严格按序可靠，单个丢包会触发队头阻塞（HOL blocking），把后续已经到达的新状态包全部挡住，在 30Hz 动作游戏里会造成明显卡顿与瞬间拉扯。"
+       data-explain-err="动作游戏放弃纯 TCP 的核心原因在于丢包重传造成的队头阻塞，旧位置包会卡住更新的实时快照。">
+    <p class="q-stem">Q1. 在 30Hz 实时动作联机同步中，为什么高频位置与输入报文优先走 UDP 而非纯 TCP？</p>
+    <button type="button" data-choice="A">A. 因为协议头部字段比传统协议更长些</button>
+    <button type="button" data-choice="B">B. 因为客户端无法建立多条长连接通道</button>
+    <button type="button" data-choice="C">C. 因为丢包重传会触发队头阻塞拖慢帧</button>
+    <button type="button" data-choice="D">D. 因为服务端不能解析有序字节流报文</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="A"
+       data-explain-ok="服务端和解（Reconciliation）的标准流程：以服务端确认的权威快照为新起点，丢弃 ackSeq 及之前的历史意图，再按顺序重放缓冲区里所有未确认的 Player Intent。"
+       data-explain-err="切忌直接瞬移到旧快照或覆盖服务端真值；正确做法是先回滚至权威快照，再逐条重放尚未确认的本地输入。">
+    <p class="q-stem">Q2. 当主控客户端在 Tick 105 收到服务端发回的 Tick 100 权威快照且发现偏差超过 2cm 时，应如何执行和解？</p>
+    <button type="button" data-choice="A">A. 先回滚至权威快照再重放未确认输入</button>
+    <button type="button" data-choice="B">B. 先清空本地输入缓冲再直接瞬移到位</button>
+    <button type="button" data-choice="C">C. 先忽略旧步进快照再等待下一秒同步</button>
+    <button type="button" data-choice="D">D. 先用本地预测坐标覆盖服务端权威值</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="D"
+       data-explain-ok="对远端队友和 Boss 采用实体插值（Entity Interpolation），让渲染时间略微滞后（如 100ms）并在两条已到达的权威快照之间平滑过渡，避免 30Hz 步进跳变与外推鬼畜。"
+       data-explain-err="远端角色无法可靠预测其下一帧输入，最稳健的方案是在略微滞后的两个权威历史快照之间插值。">
+    <p class="q-stem">Q3. 画面上另外 3 名队友和巨型 Boss 在 30Hz 快照频率下如何做到 60/120fps 顺滑移动而不鬼畜？</p>
+    <button type="button" data-choice="A">A. 直接用最新单帧快照硬切坐标到画面</button>
+    <button type="button" data-choice="B">B. 按本地预测输入外推所有队友的位置</button>
+    <button type="button" data-choice="C">C. 每帧阻塞渲染线程直到新网络包到达</button>
+    <button type="button" data-choice="D">D. 在略微滞后的两个历史快照之间插值</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="quiz" data-answer="B"
+       data-explain-ok="把引擎无关的 Shared.Core 独立出来供客户端与权威服共同引用，能确保客户端本地预测与服务端权威校验跑的是逐比特同源的运动学与碰撞公式，从根源消除预测漂移。"
+       data-explain-err="如果客户端与服务端各自手写一套物理步进，微小系数差异就会在弱网下被不断放大成高频回弹；公式同源是无感预测的前提。">
+    <p class="q-stem">Q4. 为什么必须把 3D 运动学与碰撞核心抽离到引擎无关的共享确定性模块 <code>Shared.Core</code> 中？</p>
+    <button type="button" data-choice="A">A. 为了让渲染管线直接读写服务端内存</button>
+    <button type="button" data-choice="B">B. 为了让客户端预测与服务端公式同源</button>
+    <button type="button" data-choice="C">C. 为了让玩家客户端能够绕过碰撞校验</button>
+    <button type="button" data-choice="D">D. 为了让表现层自由改写定长步进频率</button>
+    <div class="feedback"></div>
+  </div>
+
+  <h2>5. 推荐主源精读</h2>
+  <ul>
+    <li><strong>必读主源</strong>：<a href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">Gabriel Gambetta — Fast-Paced Multiplayer (Parts I–IV)</a></li>
+    <li><strong>进阶延伸</strong>：<a href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/" target="_blank" rel="noopener">Glenn Fiedler — What Every Programmer Needs To Know About Game Networking</a></li>
+  </ul>
+
+  <div class="callout callout-warn">
+    <strong>进阶思考</strong>：尝试在上方模拟器里把丢包率拉到 <code>5%</code> 并对比“单包发送”造成的修正尖峰，思考为什么工业级动作网码会在每帧 UDP 报文里附带最近 3 帧冗余输入；完成自测后，可继续进入<a href="./0003-parry-rewind-and-combustion-chain.html">专题 03（弹反有界回滚与多人连携屏障）</a>。
+  </div>
+  </main>
+</body>
+</html>

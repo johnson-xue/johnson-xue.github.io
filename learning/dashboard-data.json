@@ -1,0 +1,505 @@
+{
+  "generated_at": "2026-12-31 08:00",
+  "generated_at_iso": "2026-12-31T08:00:54.957920+00:00",
+  "project_name": "双引擎实时动作联机 · 学习进度面板",
+  "gh_source": "状态已同步",
+  "phases": [
+    {
+      "id": "phase1",
+      "title": "Phase 1 · Unity/.NET 9",
+      "short": "Phase 1 Unity",
+      "weeks": "Phase 1",
+      "track": "unity",
+      "core": true
+    },
+    {
+      "id": "phase2",
+      "title": "Phase 2 · UE5 C++20/GAS/Iris/DS",
+      "short": "Phase 2 UE5",
+      "weeks": "Phase 2",
+      "track": "ue5",
+      "core": true
+    },
+    {
+      "id": "phase3",
+      "title": "Phase 3 · 双轨性能对比",
+      "short": "Phase 3 对比",
+      "weeks": "Phase 3",
+      "track": "both",
+      "core": true
+    }
+  ],
+  "items": [
+    {
+      "id": "T01",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "30Hz 权威场地循环与 3D 预测和解 (Prediction)",
+      "status": "done",
+      "lesson": "learning/lessons/0002-fixed-tick-prediction-reconciliation.html"
+    },
+    {
+      "id": "T02",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "4 职能小队与 6 选 4 / Perk 构筑 (Build Loadout)",
+      "status": "ready",
+      "lesson": "learning/lessons/0001-go-to-modern-csharp-zero-alloc.html"
+    },
+    {
+      "id": "T03",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "权威 Boss AI：仇恨表与破击条 (Aggro / Break)",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T04",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "弹反角力与 <=250ms 服务端回溯 (Server Rewind)",
+      "status": "ready",
+      "lesson": "learning/lessons/0003-parry-rewind-and-combustion-chain.html"
+    },
+    {
+      "id": "T05",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "90-Tick 4 人连携窗口与同步屏障 (Chain Barrier)",
+      "status": "ready",
+      "lesson": "learning/lessons/0003-parry-rewind-and-combustion-chain.html"
+    },
+    {
+      "id": "T06",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "倒地失血、牵引救援与战败仲裁 (Downed / Revive)",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T07",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "主城 25m 空间网格 AOI 与位打包 Delta 压缩",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T08",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "抗宕机结算与幂等凭证账本 (Instance Voucher)",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T09",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "0 B/tick 零分配加固、Roslyn 门禁与弱网长稳压测",
+      "status": "ready",
+      "lesson": "learning/lessons/0001-go-to-modern-csharp-zero-alloc.html"
+    },
+    {
+      "id": "T10",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "Unity 6 薄白盒客户端与 mcp-unity 实机联调",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T11",
+      "phase": "phase1",
+      "track": "unity",
+      "week": "Phase 1",
+      "title": "开源框架源码拆解：Fantasy-Next 与 ET 8",
+      "status": "planned",
+      "lesson": null
+    },
+    {
+      "id": "T12",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "纯 C++20 确定性内核 boss_core 与 ASan/UBSan 门禁",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T13",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "UE5 Lyra CLI 构建、clangd 索引与 Unreal MCP 冒烟",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T14",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "Iris 复制管线与主城 25m 空间 AOI 裁剪",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T15",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "Mover 2.0 立体预测与原生 GAS 四角色 6 选 4 构筑",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T16",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "GAS 弹反回溯 (<=250ms)、Boss 仇恨与破击",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T17",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "UE5 90-Tick 4 人连携屏障与倒地牵引救援",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T18",
+      "phase": "phase2",
+      "track": "ue5",
+      "week": "Phase 2",
+      "title": "UE5 Linux Headless DS 容器、Insights 与幂等结算",
+      "status": "ready",
+      "lesson": null
+    },
+    {
+      "id": "T19",
+      "phase": "phase3",
+      "track": "both",
+      "week": "Phase 3",
+      "title": "Unity vs UE5 同口径实测性能对比报告",
+      "status": "planned",
+      "lesson": null
+    },
+    {
+      "id": "T20",
+      "phase": "phase3",
+      "track": "both",
+      "week": "Phase 3",
+      "title": "双轨对抗演练（反作弊 / 宕机）与架构作品集收官",
+      "status": "planned",
+      "lesson": null
+    }
+  ],
+  "kpi_rows": [
+    {
+      "id": "weaknet_p99_cm",
+      "label": "弱网位置误差 P99 (150ms/5%丢包)",
+      "short_label": "弱网 P99 (<15cm)",
+      "target_label": "< 15.0 cm",
+      "measured": "< 15.0cm (断言通过)",
+      "slice": "Phase 1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "steady_error_cm",
+      "label": "稳态收敛误差",
+      "short_label": "稳态误差 (<1cm)",
+      "target_label": "< 1.0 cm",
+      "measured": "< 1.0cm (断言通过)",
+      "slice": "Phase 1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "hot_tick_alloc_bytes",
+      "label": ".NET 9 热循环堆分配",
+      "short_label": ".NET 9 堆分配 (0B)",
+      "target_label": "0 B/tick",
+      "measured": "0 B/tick",
+      "slice": "Phase 1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "unity_tick_p99_ms",
+      "label": "Unity / .NET 9 服 Tick P99",
+      "short_label": "Unity Tick (<4ms)",
+      "target_label": "< 4.0 ms",
+      "measured": "—",
+      "slice": "待实测",
+      "verdict": "PENDING"
+    },
+    {
+      "id": "ue5_tick_p99_ms",
+      "label": "UE5 Linux DS Tick P99",
+      "short_label": "UE5 Tick (<8ms)",
+      "target_label": "< 8.0 ms",
+      "measured": "—",
+      "slice": "待实测",
+      "verdict": "PENDING"
+    },
+    {
+      "id": "downlink_kbps",
+      "label": "单玩家下行带宽",
+      "short_label": "下行带宽 (<35KB/s)",
+      "target_label": "< 35.0 KB/s",
+      "measured": "—",
+      "slice": "待实测",
+      "verdict": "PENDING"
+    },
+    {
+      "id": "voucher_duplicates",
+      "label": "宕机结算凭证丢单 / 重复",
+      "short_label": "宕机凭证 (0 错)",
+      "target_label": "0 丢 / 0 重",
+      "measured": "—",
+      "slice": "待实测",
+      "verdict": "PENDING"
+    }
+  ],
+  "activity_28d": [
+    {
+      "date": "2026-12-04",
+      "count": 0
+    },
+    {
+      "date": "2026-12-05",
+      "count": 0
+    },
+    {
+      "date": "2026-12-06",
+      "count": 0
+    },
+    {
+      "date": "2026-12-07",
+      "count": 0
+    },
+    {
+      "date": "2026-12-08",
+      "count": 0
+    },
+    {
+      "date": "2026-12-09",
+      "count": 0
+    },
+    {
+      "date": "2026-12-10",
+      "count": 0
+    },
+    {
+      "date": "2026-12-11",
+      "count": 0
+    },
+    {
+      "date": "2026-12-12",
+      "count": 0
+    },
+    {
+      "date": "2026-12-13",
+      "count": 0
+    },
+    {
+      "date": "2026-12-14",
+      "count": 0
+    },
+    {
+      "date": "2026-12-15",
+      "count": 0
+    },
+    {
+      "date": "2026-12-16",
+      "count": 0
+    },
+    {
+      "date": "2026-12-17",
+      "count": 0
+    },
+    {
+      "date": "2026-12-18",
+      "count": 0
+    },
+    {
+      "date": "2026-12-19",
+      "count": 0
+    },
+    {
+      "date": "2026-12-20",
+      "count": 0
+    },
+    {
+      "date": "2026-12-21",
+      "count": 0
+    },
+    {
+      "date": "2026-12-22",
+      "count": 0
+    },
+    {
+      "date": "2026-12-23",
+      "count": 0
+    },
+    {
+      "date": "2026-12-24",
+      "count": 0
+    },
+    {
+      "date": "2026-12-25",
+      "count": 0
+    },
+    {
+      "date": "2026-12-26",
+      "count": 8
+    },
+    {
+      "date": "2026-12-27",
+      "count": 15
+    },
+    {
+      "date": "2026-12-28",
+      "count": 2
+    },
+    {
+      "date": "2026-12-29",
+      "count": 0
+    },
+    {
+      "date": "2026-12-30",
+      "count": 0
+    },
+    {
+      "date": "2026-12-31",
+      "count": 0
+    }
+  ],
+  "learning": {
+    "lessons": 3,
+    "cheatsheets": 4
+  },
+  "study": {
+    "lessons": [
+      {
+        "file": "0001-go-to-modern-csharp-zero-alloc.html",
+        "title": "第 1 课：从 Go 逃逸分析到现代 C# 零分配（0 B/tick）热循环",
+        "href": "./lessons/0001-go-to-modern-csharp-zero-alloc.html"
+      },
+      {
+        "file": "0002-fixed-tick-prediction-reconciliation.html",
+        "title": "专题 02：30Hz 定长步进、立体机动客户端预测与服务端和解",
+        "href": "./lessons/0002-fixed-tick-prediction-reconciliation.html"
+      },
+      {
+        "file": "0003-parry-rewind-and-combustion-chain.html",
+        "title": "专题 03：弹反有界回滚（Server Rewind）与 4 人 90-Tick 连携提交屏障",
+        "href": "./lessons/0003-parry-rewind-and-combustion-chain.html"
+      }
+    ],
+    "cheatsheets": [
+      {
+        "file": "0001-dual-engine-architecture-map.html",
+        "title": "速查卡 0001：双引擎 3D 动作共斗架构与指标映射",
+        "href": "./reference/0001-dual-engine-architecture-map.html"
+      },
+      {
+        "file": "0002-go-to-csharp-zero-alloc-cheatsheet.html",
+        "title": "速查卡 0002：Go 后端 → 现代 C# / .NET 9 零分配（0 B/tick）对照表",
+        "href": "./reference/0002-go-to-csharp-zero-alloc-cheatsheet.html"
+      },
+      {
+        "file": "0003-netcode-prediction-rewind-chain-cheatsheet.html",
+        "title": "速查卡 0003：30Hz 预测和解、有界回滚（Server Rewind）与 4 人连携屏障",
+        "href": "./reference/0003-netcode-prediction-rewind-chain-cheatsheet.html"
+      },
+      {
+        "file": "0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html",
+        "title": "速查卡 0004：Go / C# → 现代 C++20 & UE5（UObject / GAS / Mover 2.0 / Iris）",
+        "href": "./reference/0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html"
+      }
+    ],
+    "blog_posts": [
+      {
+        "title": "定长步进、客户端预测与有界回滚的心智模型",
+        "kind": "note",
+        "domain": "netcode",
+        "scope": "universal",
+        "status": "evergreen",
+        "updated": "2026-12-27",
+        "summary": "用双时间线与单一权威状态机统一 30Hz Simulation Tick、客户端 Prediction/Reconciliation 与 <=250ms Server Rewind，并锚定跨引擎可复现弱网验收口径。",
+        "route": "/universal/netcode/fixed-tick-prediction-and-rewind-overview.html"
+      },
+      {
+        "title": "C# 30Hz 热循环中接口装箱与闭包导致的隐式 GC 分配",
+        "kind": "pitfall",
+        "domain": "csharp-dotnet",
+        "scope": "universal",
+        "status": "evergreen",
+        "updated": "2026-12-27",
+        "summary": "值类型经接口参数装箱、LINQ/Lambda 捕获局部变量或热路径字符串插值会在 30Hz/60Hz 模拟循环产生持续堆分配，必须用泛型约束、`Span<T>` 与 Roslyn 门禁根治。",
+        "route": "/universal/csharp-dotnet/pitfalls/0001-hidden-allocations-in-hot-tick.html"
+      }
+    ],
+    "topics": [
+      {
+        "id": "P1-T1",
+        "phase": "Phase 1",
+        "title": "现代 C# 零分配基础、30Hz 模拟步进与立体机动预测和解",
+        "status": "learning",
+        "next_focus": "完成预测与和解核心链路复核，补齐弱网重放边界技术笔记"
+      },
+      {
+        "id": "P1-T2",
+        "phase": "Phase 1",
+        "title": "四角色 6 选 4 + Perk 构筑、Boss 仇恨与破击状态机",
+        "status": "not-started",
+        "next_focus": "推进数据驱动构筑与配置表结构校验链路"
+      },
+      {
+        "id": "P1-T3",
+        "phase": "Phase 1",
+        "title": "弹反有界回滚 (<=250ms)、90-Tick 4 人连携屏障与倒地救援",
+        "status": "not-started",
+        "next_focus": "结合第 3 课连携模拟器完成弹反回溯与同步屏障状态机真值表预演"
+      },
+      {
+        "id": "P1-T4",
+        "phase": "Phase 1",
+        "title": "25m AOI Delta 压缩、抗宕机幂等结算、0 B/tick 长稳与开源拆解",
+        "status": "not-started",
+        "next_focus": "待战斗闭环完成后进入压测、抗宕机与 Fantasy/ET 源码对照"
+      },
+      {
+        "id": "P2-T1",
+        "phase": "Phase 2",
+        "title": "现代 C++20 内核、UE5 Lyra / Iris / Mover 2.0 / GAS 与 Linux DS",
+        "status": "not-started",
+        "next_focus": "Phase 1 收官后按统一 Benchmark 切入 UE5 Track"
+      },
+      {
+        "id": "P3-T1",
+        "phase": "Phase 3",
+        "title": "Unity vs UE5 同口径实测对比报告与对抗演练作品集",
+        "status": "not-started",
+        "next_focus": "汇总双 Track 实测指标并输出最终对比专题博客"
+      }
+    ],
+    "ledger_updated": "2026-12-27"
+  }
+}

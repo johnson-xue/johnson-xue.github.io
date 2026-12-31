@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>互动学习实验室 — 双引擎实时动作联机架构</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/lesson.css" />
+  <script src="./assets/netcode-sim.js" defer></script>
+</head>
+<body class="hub-page">
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="./index.html">
+          <img src="./assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">互动实验室</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="主导航">
+          <a class="topbar-link" href="../" id="nav-blog-home" data-http-only>博客首页</a>
+          <a class="topbar-link" href="./dashboard.html">学习进度</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hub-hero">
+      <div class="hub-hero-head">
+        <div class="hub-hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>NETCODE &amp; RUNTIME · INTERACTIVE LEARNING LAB</span>
+          </div>
+          <h1>双引擎实时动作联机互动实验室</h1>
+          <p class="hub-hero-sub">30Hz 权威仿真、零分配热循环与多人强交互网码专题 · Phase 1：Unity 6 + .NET 9 + Go · Phase 2：UE5 C++20 + GAS + Mover 2.0 + Iris + Linux DS</p>
+          <div class="hub-cta-row">
+            <a class="btn-primary" href="./dashboard.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                <rect x="3" y="16" width="7" height="5" rx="1.5" />
+              </svg>
+              <span>打开学习进度面板</span>
+            </a>
+            <a class="btn-secondary" href="../" data-http-only>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+              <span>返回技术博客</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="workflow-ribbon">
+        <div class="workflow-step">
+          <span class="workflow-num">01</span>
+          <div class="workflow-text">
+            <strong>互动课锚定原理</strong>
+            实操网码模拟器与主动回忆自测
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="workflow-num">02</span>
+          <div class="workflow-text">
+            <strong>速查卡双端对照</strong>
+            4 张可打印参考卡辅助开发与评审
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="workflow-num">03</span>
+          <div class="workflow-text">
+            <strong>弱网与性能基准</strong>
+            锚定 <code>30Hz</code>、<code>0 B/tick</code> 与 <code>&lt; 15cm</code> 误差基线
+          </div>
+        </div>
+      </div>
+
+      <div class="mastery-panel" aria-live="polite">
+        <div class="mastery-head">
+          <div class="mastery-label">
+            <span class="mastery-kicker">QUIZ MASTERY</span>
+            <span class="mastery-summary" data-mastery-summary>0 / 12 题答对 · 0 / 3 课已通关</span>
+          </div>
+          <span class="mastery-pct" data-mastery-pct>0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" data-mastery-fill></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-idx">01</span>
+        <h2>交互式专题课程（核心网码与零分配）</h2>
+      </div>
+      <span class="section-tag">3 LESSONS · 2 LIVE SIMS</span>
+    </div>
+
+    <div class="lesson-list">
+      <a class="lesson-card" href="./lessons/0001-go-to-modern-csharp-zero-alloc.html" data-lesson-file="0001-go-to-modern-csharp-zero-alloc.html" data-quiz-total="4">
+        <div class="lesson-week-badge">
+          <span class="lesson-week-kicker">LAB</span>
+          <span class="lesson-week-num">01</span>
+        </div>
+        <div class="lesson-body">
+          <h3 class="lesson-title">专题 01：从 Go 逃逸分析到现代 C# 零分配（0 B/tick）热循环</h3>
+          <p class="lesson-desc"><code>readonly struct</code>、<code>ref struct</code> / <code>Span&lt;T&gt;</code>、四大装箱与闭包陷阱 + 4 题主动回忆自测。</p>
+          <div class="tag-row">
+            <span class="chip">0 B/tick</span>
+            <span class="chip">Span&lt;T&gt;</span>
+            <span class="chip">
+              <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+              <span>4 题自测</span>
+            </span>
+          </div>
+        </div>
+        <div class="lesson-telemetry">
+          <div class="lesson-status-row">
+            <span class="quiz-status">未开始 0/4</span>
+            <svg class="lesson-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+          </div>
+          <div class="lesson-mini-track">
+            <div class="lesson-mini-fill" data-lesson-bar></div>
+          </div>
+        </div>
+      </a>
+
+      <a class="lesson-card" href="./lessons/0002-fixed-tick-prediction-reconciliation.html" data-lesson-file="0002-fixed-tick-prediction-reconciliation.html" data-quiz-total="4">
+        <div class="lesson-week-badge">
+          <span class="lesson-week-kicker">LAB</span>
+          <span class="lesson-week-num">02</span>
+        </div>
+        <div class="lesson-body">
+          <h3 class="lesson-title">专题 02：30Hz 定长步进、立体机动客户端预测与服务端和解</h3>
+          <p class="lesson-desc">UDP vs TCP 队头阻塞、双时间线（预测 vs 插值）、实时 RTT/丢包波形模拟器 + 4 题自测。</p>
+          <div class="tag-row">
+            <span class="chip">30 Hz 定长</span>
+            <span class="chip chip--ember">
+              <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+              <span>实时网码模拟器</span>
+            </span>
+            <span class="chip">4 题自测</span>
+          </div>
+        </div>
+        <div class="lesson-telemetry">
+          <div class="lesson-status-row">
+            <span class="quiz-status">未开始 0/4</span>
+            <svg class="lesson-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+          </div>
+          <div class="lesson-mini-track">
+            <div class="lesson-mini-fill" data-lesson-bar></div>
+          </div>
+        </div>
+      </a>
+
+      <a class="lesson-card" href="./lessons/0003-parry-rewind-and-combustion-chain.html" data-lesson-file="0003-parry-rewind-and-combustion-chain.html" data-quiz-total="4">
+        <div class="lesson-week-badge">
+          <span class="lesson-week-kicker">LAB</span>
+          <span class="lesson-week-num">03</span>
+        </div>
+        <div class="lesson-body">
+          <h3 class="lesson-title">专题 03：弹反有界回滚与 4 人 90-Tick 连携提交屏障</h3>
+          <p class="lesson-desc"><code>&le; 250ms</code> Server Rewind、<code>90-tick</code> 满员 / 部分连携同步屏障模拟器、救援打断 + 4 题自测。</p>
+          <div class="tag-row">
+            <span class="chip">&le; 250ms 回滚</span>
+            <span class="chip chip--ember">
+              <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="2" y1="14" x2="6" y2="14" /><line x1="10" y1="8" x2="14" y2="8" /><line x1="18" y1="16" x2="22" y2="16" /></svg>
+              <span>连携屏障模拟器</span>
+            </span>
+            <span class="chip">4 题自测</span>
+          </div>
+        </div>
+        <div class="lesson-telemetry">
+          <div class="lesson-status-row">
+            <span class="quiz-status">未开始 0/4</span>
+            <svg class="lesson-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+          </div>
+          <div class="lesson-mini-track">
+            <div class="lesson-mini-fill" data-lesson-bar></div>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-idx">02</span>
+        <h2>速查参考卡（开发 / Review 常备，支持打印）</h2>
+      </div>
+      <span class="section-tag">4 CARDS · PRINT-READY</span>
+    </div>
+
+    <div class="ref-grid">
+      <a class="ref-card" href="./reference/0001-dual-engine-architecture-map.html">
+        <div class="ref-card-top">
+          <div class="ref-id-group">
+            <span class="icon-well">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+            </span>
+            <span class="ref-code">REF 01</span>
+          </div>
+          <span class="chip">
+            <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+            <span>可打印</span>
+          </span>
+        </div>
+        <h3 class="ref-title">双引擎 3D 动作共斗架构映射</h3>
+        <p class="ref-desc">4 职能小队（压制/近战/游走/协力）、7 大系统 Unity vs UE5 落点矩阵、5 项通用弱网与性能基准。</p>
+      </a>
+
+      <a class="ref-card" href="./reference/0002-go-to-csharp-zero-alloc-cheatsheet.html">
+        <div class="ref-card-top">
+          <div class="ref-id-group">
+            <span class="icon-well">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <rect x="9" y="9" width="6" height="6" />
+                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+              </svg>
+            </span>
+            <span class="ref-code">REF 02</span>
+          </div>
+          <span class="chip">
+            <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+            <span>可打印</span>
+          </span>
+        </div>
+        <h3 class="ref-title">Go → 现代 C# / .NET 9 零分配</h3>
+        <p class="ref-desc">栈/堆与 <code>Span&lt;T&gt;</code> 对照、6 大隐式分配陷阱、<code>dotnet-counters/trace/gcdump</code> 验证命令。</p>
+      </a>
+
+      <a class="ref-card" href="./reference/0003-netcode-prediction-rewind-chain-cheatsheet.html">
+        <div class="ref-card-top">
+          <div class="ref-id-group">
+            <span class="icon-well">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </span>
+            <span class="ref-code">REF 03</span>
+          </div>
+          <span class="chip">
+            <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+            <span>可打印</span>
+          </span>
+        </div>
+        <h3 class="ref-title">实时动作联机核心算法</h3>
+        <p class="ref-desc">预测重放伪码、实体插值、<code>&le; 250ms</code> Server Rewind、4 人连携同步屏障、<code>25m</code> AOI 与量化。</p>
+      </a>
+
+      <a class="ref-card" href="./reference/0004-go-to-cpp20-ue5-gas-iris-cheatsheet.html">
+        <div class="ref-card-top">
+          <div class="ref-id-group">
+            <span class="icon-well">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+            </span>
+            <span class="ref-code">REF 04</span>
+          </div>
+          <span class="chip">
+            <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+            <span>可打印</span>
+          </span>
+        </div>
+        <h3 class="ref-title">C++20 &amp; UE5 GAS / Mover / Iris</h3>
+        <p class="ref-desc">RAII/UB 防护、<code>UObject</code> GC 规则、<code>NetRole</code>、GAS 构筑映射、Iris 与 Unreal Insights 实操。</p>
+      </a>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-idx">03</span>
+        <h2>延伸参考与经典论文</h2>
+      </div>
+      <span class="section-tag">PRIMARY SOURCES</span>
+    </div>
+
+    <div class="repo-index-grid">
+      <a class="repo-index-item repo-index-link" href="https://gafferongames.com/post/what_every_programmer_needs_to_know_about_game_networking/" target="_blank" rel="noopener">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+        <div class="paper-body">
+          <div class="repo-index-title">Glenn Fiedler — Gaffer on Games</div>
+          <p class="paper-desc">UDP 实时同步、队头阻塞剖析、快照位打包与确定性定长步进经典指南。</p>
+          <span class="paper-host">gafferongames.com</span>
+        </div>
+        <svg class="ico paper-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7" /><path d="M7 7h10v10" /></svg>
+      </a>
+
+      <a class="repo-index-item repo-index-link" href="https://www.gabrielgambetta.com/client-server-game-architecture.html" target="_blank" rel="noopener">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <div class="paper-body">
+          <div class="repo-index-title">Gabriel Gambetta — Fast-Paced Multiplayer</div>
+          <p class="paper-desc">客户端预测、服务端和解与远端实体插值双时间线图解（Parts I–IV）。</p>
+          <span class="paper-host">gabrielgambetta.com</span>
+        </div>
+        <svg class="ico paper-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7" /><path d="M7 7h10v10" /></svg>
+      </a>
+
+      <a class="repo-index-item repo-index-link" href="https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking" target="_blank" rel="noopener">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <div class="paper-body">
+          <div class="repo-index-title">Valve — Source Multiplayer Networking</div>
+          <p class="paper-desc">权威快照广播、输入缓冲与有界延迟补偿（Server Rewind）工业界范本。</p>
+          <span class="paper-host">developer.valvesoftware.com</span>
+        </div>
+        <svg class="ico paper-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7" /><path d="M7 7h10v10" /></svg>
+      </a>
+
+      <div class="repo-index-item paper-dual">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="16 18 22 12 16 6" />
+          <polyline points="8 6 2 12 8 18" />
+        </svg>
+        <div class="paper-body">
+          <div class="repo-index-title">.NET Performance &amp; Unreal Iris Docs</div>
+          <p class="paper-desc">双引擎底层内存与网络复制官方文档入口，涵盖零分配切片与空间裁剪。</p>
+          <div class="paper-links">
+            <a href="https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines" target="_blank" rel="noopener">.NET Span / Memory</a>
+            <span class="topbar-sep">/</span>
+            <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/iris-replication-system-in-unreal-engine" target="_blank" rel="noopener">UE5 Iris</a>
+            <span class="topbar-sep">/</span>
+            <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-ability-system-for-unreal-engine" target="_blank" rel="noopener">UE5 GAS</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

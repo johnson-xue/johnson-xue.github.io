@@ -1,0 +1,19 @@
+{
+  "name": "游戏架构学习进度",
+  "short_name": "架构进度",
+  "description": "双引擎实时动作联机网络同步、性能硬门禁与互动学习进度面板",
+  "start_url": "./dashboard.html",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#0A0A0C",
+  "theme_color": "#0A0A0C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>速查卡 0004：Go / C# → 现代 C++20 &amp; UE5（UObject / GAS / Mover 2.0 / Iris）</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <script>
+    (() => {
+      let t = 'dark';
+      try {
+        const s = localStorage.getItem('gfl:dash:theme');
+        if (s === 'light' || s === 'dark') t = s;
+        else if (localStorage.getItem('vitepress-theme-appearance') === 'light') t = 'light';
+      } catch {}
+      document.documentElement.dataset.theme = t;
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#F6F6F4' : '#0A0A0C');
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/lesson.css" />
+  <script src="../assets/netcode-sim.js" defer></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="topbar-brand" href="../index.html">
+          <img src="../assets/icon.svg" alt="" width="24" height="24" />
+          <span class="topbar-brand-text">课程目录</span>
+        </a>
+        <span class="topbar-sep">/</span>
+        <nav class="topbar-nav" aria-label="主导航">
+          <a class="topbar-link" href="../dashboard.html">进度面板</a>
+          <a class="topbar-link hide-sm" href="../../" data-http-only>博客</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-btn topbar-btn--ember" data-print-page>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+          <span>打印<span class="hide-sm">速查卡</span></span>
+        </button>
+        <button type="button" class="topbar-btn topbar-btn--icon" data-theme-toggle aria-label="切换明暗主题">
+          <svg class="ico icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg class="ico icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+  <nav class="subnav-strip" aria-label="其他速查卡">
+    <a class="subnav-pill" href="./0001-dual-engine-architecture-map.html">速查卡 0001：双引擎架构</a>
+    <a class="subnav-pill" href="./0002-go-to-csharp-zero-alloc-cheatsheet.html">速查卡 0002：Go → C# 零分配</a>
+    <a class="subnav-pill" href="./0003-netcode-prediction-rewind-chain-cheatsheet.html">速查卡 0003：网码核心算法</a>
+  </nav>
+  <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>REFERENCE 04 · PRINT-READY CHEATSHEET</span></div>
+
+  <h1>速查卡 0004：Go / C# → 现代 C++20 &amp; UE5（GAS / Mover 2.0 / Iris）</h1>
+  <p class="meta">适用阶段：Phase 2（UE5 C++20 / Linux Dedicated Server 轨道） · 面向已有 Go + C# 实战经验的工程师</p>
+
+  <h2>1. Go / C# → 现代 C++20 内存与未定义行为（UB）对照</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>概念</th>
+        <th>Go / C# 心智模型</th>
+        <th>现代 C++20（核心模拟库规则）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>所有权与释放</strong></td>
+        <td>GC 自动回收托管对象</td>
+        <td><strong>RAII</strong>：栈对象出作用域自动析构；独占堆资源用 <code>std::unique_ptr&lt;T&gt;</code>，共享用 <code>std::shared_ptr&lt;T&gt;</code>，零裸 <code>new</code>/<code>delete</code></td>
+      </tr>
+      <tr>
+        <td><strong>避免拷贝</strong></td>
+        <td>Go 传指针 / C# <code>in readonly struct</code></td>
+        <td>只读用 <code>const T&amp;</code> 或 <code>std::span&lt;const T&gt;</code>；转移所有权用移动语义 <code>std::move</code>（移动后源对象不可再假设原值）</td>
+      </tr>
+      <tr>
+        <td><strong>致命陷阱（UB）</strong></td>
+        <td>Go 越界 panic / C# 抛异常</td>
+        <td>悬垂引用、越界读写、未初始化变量、有符号溢出均为 <strong>UB（静默内存破坏）</strong> → 必须常开 <strong>ASan + UBSan + clang-tidy</strong></td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. UE5 C++ 对象模型与网络权威边界</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>UE5 机制</th>
+        <th>核心规则（高危 Review 红线）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong><code>UObject</code> 反射与 GC</strong></td>
+        <td>跨帧持有的 <code>UObject*</code> 必须标 <code>UPROPERTY()</code>（UE5 推荐 <code>TObjectPtr&lt;T&gt;</code>）或用弱引用 <code>TWeakObjectPtr&lt;T&gt;</code>，否则会被 UE GC 回收成悬垂指针崩溃。</td>
+      </tr>
+      <tr>
+        <td><strong><code>NetRole</code> 与权威</strong></td>
+        <td><code>ROLE_Authority</code>（Dedicated Server）拥有唯一真值；<code>ROLE_AutonomousProxy</code>（主控客户端）负责输入与预测；<code>ROLE_SimulatedProxy</code>（其他客户端）负责插值展示。</td>
+      </tr>
+      <tr>
+        <td><strong><code>Server</code> RPC 安全</strong></td>
+        <td>所有客户端发往服务器的动作 RPC（如 <code>ServerCommitChain</code>、技能释放）必须声明 <code>WithValidation</code> 并在 <code>_Validate</code> / <code>_Implementation</code> 校验距离、冷却、Loadout 与速度上限。</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>3. 4 人动作共斗机制如何原生落进 UE5（GAS + Mover 2.0 + Iris）</h2>
+  <div class="table-wrap"><table class="in-wrap">
+    <thead>
+      <tr>
+        <th>UE5 子系统</th>
+        <th>4 人共斗基准对应落点</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>GAS（Gameplay Ability System）</strong></td>
+        <td><code>UAttributeSet</code> 管理 HP / Energy / BreakGauge / AggroMult；<code>UGameplayAbility</code> 实现 6 选 4 技能、Parry Clash（带 <code>FPredictionKey</code> 客户端预测）与 Tether Revive；<code>UGameplayEffect</code> 驱动构筑词条（如 <code>EnergyOvercap</code> 3→6 格、<code>OffensiveTether</code>）；<code>FGameplayTag</code> 表达 <code>State.Downed</code>、<code>State.Boss.Broken</code>、<code>State.Parrying</code>。</td>
+      </tr>
+      <tr>
+        <td><strong>CMC &amp; Mover 2.0</strong></td>
+        <td>对照 <code>UCharacterMovementComponent</code>（<code>SavedMoves</code> / <code>ServerMove</code>）与新一代模块化回滚框架 <strong>Mover 2.0</strong>，实现空中滑翔、二段跳与冲刺的预测回滚。</td>
+      </tr>
+      <tr>
+        <td><strong>Iris Replication System</strong></td>
+        <td>在 <code>DedicatedServer.Target.cs</code> 启用 <code>bUseIris = true</code>，通过 <code>FNetRefHandle</code>、量化复制桥、自定义 <code>25m</code> 空间网格过滤器与 <code>NetDormancy</code> 支撑共享主城 50-Bot 裁剪。</td>
+      </tr>
+      <tr>
+        <td><strong>Linux DS + Unreal Insights</strong></td>
+        <td><code>-log -trace=default,net,cpu,memory -tracefile=/traces/boss-4p.utrace</code> 配合 <code>Net PktLag=150 PktLoss=5 PktLagVariance=30</code>，量化每属性 <code>KB/s</code>、Tick P99（<code>&lt; 8ms</code>）与 GC 尖峰（<code>&lt; 5ms</code>）。</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h2>4. 官方主源</h2>
+  <ul>
+    <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine" target="_blank" rel="noopener">Epic Games — Lyra Starter Game</a></li>
+    <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-ability-system-for-unreal-engine" target="_blank" rel="noopener">Epic Games — Gameplay Ability System Overview</a></li>
+    <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/iris-replication-system-in-unreal-engine" target="_blank" rel="noopener">Epic Games — Iris Replication System</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mover-in-unreal-engine" target="_blank" rel="noopener">Mover in Unreal Engine</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-insights-in-unreal-engine" target="_blank" rel="noopener">Unreal Insights</a></li>
+  </ul>
+  </main>
+</body>
+</html>
